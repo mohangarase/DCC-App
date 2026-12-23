@@ -12,7 +12,7 @@ class Validators {
     if (value == null || value.trim().isEmpty) {
       return 'Mobile number is required';
     }
-    if (!RegExp(r'^[6-9]\d{9}$').hasMatch(value.trim())) {
+    if (!RegExp(r'^\d{10}$').hasMatch(value.trim())) {
       return 'Enter a valid 10-digit mobile number';
     }
     return null;
