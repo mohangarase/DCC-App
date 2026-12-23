@@ -1,0 +1,300 @@
+import 'package:dio/dio.dart';
+import '../core/config/api_endpoints.dart';
+import '../core/network/api_exception.dart';
+import '../models/category_model.dart';
+import '../models/misc_models.dart';
+import '../models/question_model.dart';
+import '../models/quiz_model.dart';
+import '../models/result_model.dart';
+import '../models/user_model.dart';
+
+class DccApiService {
+  final Dio _dio;
+  DccApiService(this._dio);
+
+  Future<({String token, UserModel user})> register({
+    required String fullName,
+    required String mobile,
+    required String password,
+    required String confirmPassword,
+  }) async {
+    try {
+      final res = await _dio.post(ApiEndpoints.register, data: {
+        'fullName': fullName,
+        'mobile': mobile,
+        'password': password,
+        'confirmPassword': confirmPassword,
+      });
+      final data = res.data['data'] as Map<String, dynamic>;
+      return (
+        token: data['token'].toString(),
+        user: UserModel.fromJson(data['user'] as Map<String, dynamic>),
+      );
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<({String token, UserModel user})> login({
+    required String mobile,
+    required String password,
+  }) async {
+    try {
+      final res = await _dio.post(ApiEndpoints.login, data: {
+        'mobile': mobile,
+        'password': password,
+      });
+      final data = res.data['data'] as Map<String, dynamic>;
+      return (
+        token: data['token'].toString(),
+        user: UserModel.fromJson(data['user'] as Map<String, dynamic>),
+      );
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<({String message, String? devOtp})> forgotPassword(String mobile) async {
+    try {
+      final res = await _dio.post(ApiEndpoints.forgotPassword, data: {'mobile': mobile});
+      final data = res.data['data'] as Map<String, dynamic>?;
+      return (
+        message: (res.data['message'] ?? 'OTP sent').toString(),
+        devOtp: data?['devOtp']?.toString(),
+      );
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> resetPassword({
+    required String mobile,
+    required String otp,
+    required String newPassword,
+  }) async {
+    try {
+      await _dio.post(ApiEndpoints.resetPassword, data: {
+        'mobile': mobile,
+        'otp': otp,
+        'newPassword': newPassword,
+      });
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<UserModel> getProfile() async {
+    try {
+      final res = await _dio.get(ApiEndpoints.profile);
+      return UserModel.fromJson(res.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<UserModel> updateProfile({
+    required String fullName,
+    String? imagePath,
+    List<int>? imageBytes,
+    String? imageFilename,
+  }) async {
+    try {
+      final formData = FormData.fromMap({'fullName': fullName});
+      if (imageBytes != null && imageFilename != null) {
+        formData.files.add(
+          MapEntry('profilePhoto', MultipartFile.fromBytes(imageBytes, filename: imageFilename)),
+        );
+      } else if (imagePath != null && imagePath.isNotEmpty) {
+        formData.files.add(
+          MapEntry('profilePhoto', await MultipartFile.fromFile(imagePath)),
+        );
+      }
+      final res = await _dio.put(ApiEndpoints.profile, data: formData);
+      return UserModel.fromJson(res.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      await _dio.put(ApiEndpoints.changePassword, data: {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      });
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<DashboardDataModel> getDashboard() async {
+    try {
+      final res = await _dio.get(ApiEndpoints.resultsDashboard);
+      return DashboardDataModel.fromJson(res.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<List<CategoryModel>> getCategories() async {
+    try {
+      final res = await _dio.get(ApiEndpoints.categories);
+      return (res.data['data'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(CategoryModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<List<QuizModel>> getQuizzes({String? categoryId, String? search}) async {
+    try {
+      final res = await _dio.get(
+        ApiEndpoints.quizzes,
+        queryParameters: {
+          if (categoryId != null && categoryId.isNotEmpty) 'categoryId': categoryId,
+          if (search != null && search.isNotEmpty) 'search': search,
+        },
+      );
+      return (res.data['data'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(QuizModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<QuizModel> getQuizById(String id) async {
+    try {
+      final res = await _dio.get(ApiEndpoints.quizDetail(id));
+      return QuizModel.fromJson(res.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<QuizStartSession> startQuiz(String id) async {
+    try {
+      final res = await _dio.post(ApiEndpoints.quizStart(id));
+      return QuizStartSession.fromJson(res.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<DetailedResultModel> submitQuiz({
+    required String quizId,
+    required List<Map<String, dynamic>> answers,
+    bool autoSubmitted = false,
+  }) async {
+    try {
+      final res = await _dio.post(ApiEndpoints.quizSubmit(quizId), data: {
+        'answers': answers,
+        'autoSubmitted': autoSubmitted,
+      });
+      return DetailedResultModel.fromJson(res.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<List<ResultSummaryModel>> getResults() async {
+    try {
+      final res = await _dio.get(ApiEndpoints.results);
+      return (res.data['data'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(ResultSummaryModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<DetailedResultModel> getResultDetail(String resultId) async {
+    try {
+      final res = await _dio.get(ApiEndpoints.resultDetail(resultId));
+      return DetailedResultModel.fromJson(res.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<List<LeaderboardEntryModel>> getLeaderboard({String? quizId}) async {
+    try {
+      if (quizId != null && quizId.isNotEmpty) {
+        final res = await _dio.get(ApiEndpoints.quizLeaderboard(quizId));
+        final list = res.data['data']['leaderboard'] as List? ?? [];
+        return list.whereType<Map<String, dynamic>>().map(LeaderboardEntryModel.fromJson).toList();
+      }
+      final res = await _dio.get(ApiEndpoints.globalLeaderboard);
+      return (res.data['data'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(LeaderboardEntryModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<List<StudyMaterialModel>> getStudyMaterials({String? categoryId}) async {
+    try {
+      final res = await _dio.get(
+        ApiEndpoints.studyMaterials,
+        queryParameters: {
+          if (categoryId != null && categoryId.isNotEmpty) 'categoryId': categoryId,
+        },
+      );
+      return (res.data['data'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(StudyMaterialModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<List<AnnouncementModel>> getAnnouncements() async {
+    try {
+      final res = await _dio.get(ApiEndpoints.announcements);
+      return (res.data['data'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(AnnouncementModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<List<NotificationModel>> getNotifications() async {
+    try {
+      final res = await _dio.get(ApiEndpoints.notifications);
+      return (res.data['data'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(NotificationModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    try {
+      await _dio.patch(ApiEndpoints.markNotificationRead(id));
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    try {
+      await _dio.patch(ApiEndpoints.markAllNotificationsRead);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+}
