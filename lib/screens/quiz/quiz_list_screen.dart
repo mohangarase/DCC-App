@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/widgets/animated_widgets.dart';
 import '../../core/widgets/state_views.dart';
 import '../../providers/app_providers.dart';
 import '../../routes/app_router.dart';
@@ -39,8 +40,10 @@ class QuizListScreen extends ConsumerWidget {
               itemBuilder: (_, idx) {
                 final q = quizzes[idx];
                 final isCompleted = q.attemptStatus == 'submitted' || q.attemptStatus == 'auto_submitted';
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
+                return FadeSlideIn(
+                  index: idx,
+                  child: Card(
+                    margin: const EdgeInsets.only(bottom: 12),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -92,6 +95,7 @@ class QuizListScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
+                ),
                 );
               },
             );

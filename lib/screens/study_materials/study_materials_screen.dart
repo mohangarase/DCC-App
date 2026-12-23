@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/config/app_config.dart';
+import '../../core/widgets/animated_widgets.dart';
 import '../../core/widgets/state_views.dart';
 import '../../providers/app_providers.dart';
 
@@ -85,18 +86,21 @@ class _StudyMaterialsScreenState extends ConsumerState<StudyMaterialsScreen> {
                   itemCount: materials.length,
                   itemBuilder: (_, idx) {
                     final m = materials[idx];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xFFFEE2E2),
-                          child: Icon(Icons.picture_as_pdf_rounded, color: Colors.red),
-                        ),
-                        title: Text(m.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        subtitle: Text('${m.categoryName} • ${(m.fileSizeBytes / 1024).toStringAsFixed(0)} KB'),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.download_rounded),
-                          onPressed: () => _openPdf(m.fileUrl),
+                    return FadeSlideIn(
+                      index: idx,
+                      child: Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: ListTile(
+                          leading: const CircleAvatar(
+                            backgroundColor: Color(0xFFFEE2E2),
+                            child: Icon(Icons.picture_as_pdf_rounded, color: Colors.red),
+                          ),
+                          title: Text(m.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: Text('${m.categoryName} • ${(m.fileSizeBytes / 1024).toStringAsFixed(0)} KB'),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.download_rounded),
+                            onPressed: () => _openPdf(m.fileUrl),
+                          ),
                         ),
                       ),
                     );

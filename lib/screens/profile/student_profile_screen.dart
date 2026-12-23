@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/app_config.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/animated_widgets.dart';
 import '../../providers/app_providers.dart';
 import '../../routes/app_router.dart';
 
@@ -18,41 +20,53 @@ class StudentProfileScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
+          FadeSlideIn(
+            index: 0,
+            child: Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.primary, AppColors.primaryDark],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(22),
+              ),
               child: Column(
                 children: [
                   CircleAvatar(
                     radius: 40,
+                    backgroundColor: Colors.white24,
                     backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
                     child: photoUrl.isEmpty
                         ? Text(
                             (user?.fullName ?? 'S').isNotEmpty
                                 ? user!.fullName[0].toUpperCase()
                                 : 'S',
-                            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
                           )
                         : null,
                   ),
                   const SizedBox(height: 12),
                   Text(
                     user?.fullName ?? 'Student',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
                   ),
                   const SizedBox(height: 4),
-                  Text(user?.mobile ?? ''),
+                  Text(user?.mobile ?? '', style: const TextStyle(color: Colors.white70)),
                   const SizedBox(height: 4),
                   Text(
                     'Registered: ${Formatters.dateOnly(user?.createdAt)}',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
                   ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 14),
-          Card(
+          FadeSlideIn(
+            index: 1,
+            child: Card(
             child: Column(
               children: [
                 ListTile(
@@ -84,6 +98,7 @@ class StudentProfileScreen extends ConsumerWidget {
                 ),
               ],
             ),
+          ),
           ),
           const SizedBox(height: 18),
           OutlinedButton.icon(

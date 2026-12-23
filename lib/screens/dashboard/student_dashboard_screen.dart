@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/animated_widgets.dart';
 import '../../core/widgets/state_views.dart';
 import '../../providers/app_providers.dart';
 import '../../routes/app_router.dart';
@@ -20,11 +21,11 @@ class StudentDashboardScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Hello, ${user?.fullName ?? "Student"}',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              'Dhakshita Computer Center',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             Text(
-              'Dakshita Computer Center',
+              'Welcome, ${user?.fullName ?? "Student"}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
@@ -47,72 +48,133 @@ class StudentDashboardScreen extends ConsumerWidget {
           data: (data) => ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              // Modern Gradient Hero Banner
+              FadeSlideIn(
+                index: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [AppColors.primary, Color(0xFF0284C7)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.28),
+                        blurRadius: 16,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Learn Smarter. Practice Faster.',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Attempt mock quizzes, review answers, and climb the DCC leaderboard.',
+                        style: TextStyle(color: Colors.white70, fontSize: 13),
+                      ),
+                      const SizedBox(height: 14),
+                      FilledButton.tonalIcon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppColors.primaryDark,
+                        ),
+                        onPressed: () => Navigator.pushNamed(context, AppRoutes.quizList),
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: const Text('Explore Quizzes'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
               // KPI Grid
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 1.55,
-                children: [
-                  _KpiCard(
-                    title: 'Total Quizzes',
-                    value: '${data.totalQuizzes}',
-                    icon: Icons.library_books_rounded,
-                    color: AppColors.primary,
-                  ),
-                  _KpiCard(
-                    title: 'Completed',
-                    value: '${data.completedQuizzes}',
-                    icon: Icons.check_circle_rounded,
-                    color: AppColors.success,
-                  ),
-                  _KpiCard(
-                    title: 'Average Score',
-                    value: '${data.averageScore.toStringAsFixed(1)}%',
-                    icon: Icons.trending_up_rounded,
-                    color: AppColors.secondary,
-                  ),
-                  _KpiCard(
-                    title: 'Best Score',
-                    value: '${data.bestScore.toStringAsFixed(1)}%',
-                    icon: Icons.emoji_events_rounded,
-                    color: AppColors.warning,
-                  ),
-                ],
+              FadeSlideIn(
+                index: 1,
+                child: GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1.55,
+                  children: [
+                    _KpiCard(
+                      title: 'Total Quizzes',
+                      value: '${data.totalQuizzes}',
+                      icon: Icons.library_books_rounded,
+                      color: AppColors.primary,
+                    ),
+                    _KpiCard(
+                      title: 'Completed',
+                      value: '${data.completedQuizzes}',
+                      icon: Icons.check_circle_rounded,
+                      color: AppColors.success,
+                    ),
+                    _KpiCard(
+                      title: 'Average Score',
+                      value: '${data.averageScore.toStringAsFixed(1)}%',
+                      icon: Icons.trending_up_rounded,
+                      color: AppColors.secondary,
+                    ),
+                    _KpiCard(
+                      title: 'Best Score',
+                      value: '${data.bestScore.toStringAsFixed(1)}%',
+                      icon: Icons.emoji_events_rounded,
+                      color: AppColors.warning,
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 20),
 
               // Quick Access
               Text('Quick Access', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: _QuickTile(
-                      icon: Icons.menu_book_rounded,
-                      label: 'Study Notes',
-                      onTap: () => Navigator.pushNamed(context, AppRoutes.studyMaterials),
+              FadeSlideIn(
+                index: 2,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _QuickTile(
+                        icon: Icons.menu_book_rounded,
+                        label: 'Study Notes',
+                        color: AppColors.primary,
+                        onTap: () => Navigator.pushNamed(context, AppRoutes.studyMaterials),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _QuickTile(
-                      icon: Icons.leaderboard_rounded,
-                      label: 'Leaderboard',
-                      onTap: () => Navigator.pushNamed(context, AppRoutes.leaderboard),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _QuickTile(
+                        icon: Icons.leaderboard_rounded,
+                        label: 'Leaderboard',
+                        color: AppColors.warning,
+                        onTap: () => Navigator.pushNamed(context, AppRoutes.leaderboard),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _QuickTile(
-                      icon: Icons.campaign_rounded,
-                      label: 'Notices',
-                      onTap: () => Navigator.pushNamed(context, AppRoutes.announcements),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _QuickTile(
+                        icon: Icons.campaign_rounded,
+                        label: 'Notices',
+                        color: AppColors.secondary,
+                        onTap: () => Navigator.pushNamed(context, AppRoutes.announcements),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 22),
 
@@ -135,19 +197,22 @@ class StudentDashboardScreen extends ConsumerWidget {
                   ),
                 )
               else
-                ...data.availableQuizzes.take(4).map(
-                      (q) => Card(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        child: ListTile(
-                          title: Text(q.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          subtitle: Text('${q.categoryName} • ${q.totalQuestions} Qs • ${q.durationMinutes} min'),
-                          trailing: FilledButton(
-                            onPressed: () => Navigator.pushNamed(
-                              context,
-                              AppRoutes.quizInstructions,
-                              arguments: q.id,
+                ...data.availableQuizzes.take(4).toList().asMap().entries.map(
+                      (entry) => FadeSlideIn(
+                        index: entry.key + 3,
+                        child: Card(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: ListTile(
+                            title: Text(entry.value.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                            subtitle: Text('${entry.value.categoryName} • ${entry.value.totalQuestions} Qs • ${entry.value.durationMinutes} min'),
+                            trailing: FilledButton(
+                              onPressed: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.quizInstructions,
+                                arguments: entry.value.id,
+                              ),
+                              child: const Text('Start'),
                             ),
-                            child: const Text('Start'),
                           ),
                         ),
                       ),
@@ -164,37 +229,43 @@ class StudentDashboardScreen extends ConsumerWidget {
                   ),
                 )
               else
-                ...data.recentResults.map(
-                      (r) => Card(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        child: ListTile(
-                          onTap: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.detailedResult,
-                            arguments: r.id,
-                          ),
-                          title: Text(r.quizTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          subtitle: Text(Formatters.dateTime(r.submittedAt)),
-                          trailing: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                '${r.percentage.toStringAsFixed(1)}%',
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ...data.recentResults.asMap().entries.map(
+                      (entry) {
+                        final r = entry.value;
+                        return FadeSlideIn(
+                          index: entry.key + 4,
+                          child: Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: ListTile(
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.detailedResult,
+                                arguments: r.id,
                               ),
-                              Text(
-                                r.isPassed ? 'PASS' : 'FAIL',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: r.isPassed ? AppColors.success : AppColors.error,
-                                ),
+                              title: Text(r.quizTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              subtitle: Text(Formatters.dateTime(r.submittedAt)),
+                              trailing: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    '${r.percentage.toStringAsFixed(1)}%',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                  ),
+                                  Text(
+                                    r.isPassed ? 'PASS' : 'FAIL',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: r.isPassed ? AppColors.success : AppColors.error,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
             ],
           ),
@@ -236,7 +307,14 @@ class _KpiCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                Icon(icon, color: color, size: 20),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(icon, color: color, size: 18),
+                ),
               ],
             ),
             Text(
@@ -253,22 +331,35 @@ class _KpiCard extends StatelessWidget {
 class _QuickTile extends StatelessWidget {
   final IconData icon;
   final String label;
+  final Color color;
   final VoidCallback onTap;
 
-  const _QuickTile({required this.icon, required this.label, required this.onTap});
+  const _QuickTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: Card(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
           child: Column(
             children: [
-              Icon(icon, color: AppColors.primary),
-              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: color, size: 22),
+              ),
+              const SizedBox(height: 8),
               Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
             ],
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/utils/validators.dart';
+import '../../core/widgets/animated_widgets.dart';
 import '../../core/widgets/dcc_logo.dart';
 import '../../providers/app_providers.dart';
 import '../../routes/app_router.dart';
@@ -51,7 +52,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
+              child: FadeSlideIn(
+                index: 0,
+                child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -125,6 +128,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ],
                 ),
               ),
+            ),
             ),
           ),
         ),

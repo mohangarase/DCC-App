@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/animated_widgets.dart';
 import '../../core/widgets/state_views.dart';
 import '../../providers/app_providers.dart';
 import '../../routes/app_router.dart';
@@ -57,33 +58,39 @@ class ResultHistoryScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                ...results.map(
-                  (r) => Card(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    child: ListTile(
-                      onTap: () => Navigator.pushNamed(context, AppRoutes.detailedResult, arguments: r.id),
-                      title: Text(r.quizTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Text('${Formatters.dateTime(r.submittedAt)} • ${Formatters.durationLabel(r.timeTakenSeconds)}'),
-                      trailing: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            '${r.obtainedMarks}/${r.totalMarks} (${r.percentage.toStringAsFixed(0)}%)',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                ...results.asMap().entries.map(
+                  (entry) {
+                    final r = entry.value;
+                    return FadeSlideIn(
+                      index: entry.key,
+                      child: Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: ListTile(
+                          onTap: () => Navigator.pushNamed(context, AppRoutes.detailedResult, arguments: r.id),
+                          title: Text(r.quizTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: Text('${Formatters.dateTime(r.submittedAt)} • ${Formatters.durationLabel(r.timeTakenSeconds)}'),
+                          trailing: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                '${r.obtainedMarks}/${r.totalMarks} (${r.percentage.toStringAsFixed(0)}%)',
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              Text(
+                                r.isPassed ? 'PASS' : 'FAIL',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: r.isPassed ? AppColors.success : AppColors.error,
+                                ),
+                              ),
+                            ],
                           ),
-                          Text(
-                            r.isPassed ? 'PASS' : 'FAIL',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: r.isPassed ? AppColors.success : AppColors.error,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ],
             );

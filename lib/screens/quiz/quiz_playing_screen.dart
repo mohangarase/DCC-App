@@ -214,7 +214,8 @@ class _QuizPlayingScreenState extends ConsumerState<QuizPlayingScreen> {
                   return InkWell(
                     onTap: () => setState(() => _currentIndex = idx),
                     borderRadius: BorderRadius.circular(10),
-                    child: Container(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
                       width: 38,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
@@ -229,63 +230,81 @@ class _QuizPlayingScreenState extends ConsumerState<QuizPlayingScreen> {
               ),
             ),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Question ${_currentIndex + 1} of ${questions.length}',
-                          style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary),
-                        ),
-                        TextButton.icon(
-                          onPressed: () => setState(() => _marked[q.id] = !(_marked[q.id] ?? false)),
-                          icon: Icon(
-                            _marked[q.id] == true ? Icons.flag_rounded : Icons.outlined_flag_rounded,
-                            color: AppColors.warning,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0.04, 0),
+                      end: Offset.zero,
+                    ).animate(anim),
+                    child: child,
+                  ),
+                ),
+                child: SingleChildScrollView(
+                  key: ValueKey(q.id),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Question ${_currentIndex + 1} of ${questions.length}',
+                            style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary),
                           ),
-                          label: Text(_marked[q.id] == true ? 'Marked' : 'Mark for Review'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(18),
-                        child: Text(
-                          q.questionText,
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                          TextButton.icon(
+                            onPressed: () => setState(() => _marked[q.id] = !(_marked[q.id] ?? false)),
+                            icon: Icon(
+                              _marked[q.id] == true ? Icons.flag_rounded : Icons.outlined_flag_rounded,
+                              color: AppColors.warning,
+                            ),
+                            label: Text(_marked[q.id] == true ? 'Marked' : 'Mark for Review'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Text(
+                            q.questionText,
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    ...List.generate(q.options.length, (optIdx) {
-                      final selected = _answers[q.id] == optIdx;
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: BorderSide(
-                            color: selected ? AppColors.primary : Theme.of(context).dividerColor,
-                            width: selected ? 2 : 1,
+                      const SizedBox(height: 14),
+                      ...List.generate(q.options.length, (optIdx) {
+                        final selected = _answers[q.id] == optIdx;
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          margin: const EdgeInsets.only(bottom: 10),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? AppColors.primary.withValues(alpha: 0.08)
+                                : Theme.of(context).cardTheme.color,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: selected ? AppColors.primary : Theme.of(context).dividerColor,
+                              width: selected ? 2 : 1,
+                            ),
                           ),
-                        ),
-                        child: ListTile(
-                          onTap: () => setState(() => _answers[q.id] = optIdx),
-                          leading: CircleAvatar(
-                            radius: 16,
-                            backgroundColor: selected ? AppColors.primary : Colors.grey.shade200,
-                            foregroundColor: selected ? Colors.white : Colors.black87,
-                            child: Text(String.fromCharCode(65 + optIdx), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                          child: ListTile(
+                            onTap: () => setState(() => _answers[q.id] = optIdx),
+                            leading: CircleAvatar(
+                              radius: 16,
+                              backgroundColor: selected ? AppColors.primary : Colors.grey.shade200,
+                              foregroundColor: selected ? Colors.white : Colors.black87,
+                              child: Text(String.fromCharCode(65 + optIdx), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                            ),
+                            title: Text(q.options[optIdx]),
                           ),
-                          title: Text(q.options[optIdx]),
-                        ),
-                      );
-                    }),
-                  ],
+                        );
+                      }),
+                    ],
+                  ),
                 ),
               ),
             ),

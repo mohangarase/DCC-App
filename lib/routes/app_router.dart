@@ -47,61 +47,82 @@ class AppRoutes {
 }
 
 class AppRouter {
+  static Route<dynamic> _animatedRoute(Widget page) {
+    return PageRouteBuilder(
+      transitionDuration: const Duration(milliseconds: 280),
+      reverseTransitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (_, _, _) => page,
+      transitionsBuilder: (_, animation, _, child) {
+        final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0.04, 0),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
       case AppRoutes.splash:
-        return MaterialPageRoute(builder: (_) => const SplashScreen());
+        return _animatedRoute(const SplashScreen());
       case AppRoutes.onboarding:
-        return MaterialPageRoute(builder: (_) => const OnboardingScreen());
+        return _animatedRoute(const OnboardingScreen());
       case AppRoutes.login:
-        return MaterialPageRoute(builder: (_) => const LoginScreen());
+        return _animatedRoute(const LoginScreen());
       case AppRoutes.signup:
-        return MaterialPageRoute(builder: (_) => const SignUpScreen());
+        return _animatedRoute(const SignUpScreen());
       case AppRoutes.forgotPassword:
-        return MaterialPageRoute(builder: (_) => const ForgotPasswordScreen());
+        return _animatedRoute(const ForgotPasswordScreen());
       case AppRoutes.mainShell:
-        return MaterialPageRoute(builder: (_) => const MainShellScreen());
+        return _animatedRoute(const MainShellScreen());
       case AppRoutes.quizCategories:
-        return MaterialPageRoute(builder: (_) => const QuizCategoriesScreen());
+        return _animatedRoute(const QuizCategoriesScreen());
       case AppRoutes.quizList:
         final args = settings.arguments as Map<String, String?>?;
-        return MaterialPageRoute(
-          builder: (_) => QuizListScreen(
+        return _animatedRoute(
+          QuizListScreen(
             categoryId: args?['categoryId'],
             categoryName: args?['categoryName'],
           ),
         );
       case AppRoutes.quizInstructions:
         final quizId = settings.arguments as String;
-        return MaterialPageRoute(builder: (_) => QuizInstructionsScreen(quizId: quizId));
+        return _animatedRoute(QuizInstructionsScreen(quizId: quizId));
       case AppRoutes.quizPlaying:
         final quizId = settings.arguments as String;
-        return MaterialPageRoute(builder: (_) => QuizPlayingScreen(quizId: quizId));
+        return _animatedRoute(QuizPlayingScreen(quizId: quizId));
       case AppRoutes.quizResult:
         final result = settings.arguments as DetailedResultModel;
-        return MaterialPageRoute(builder: (_) => QuizResultScreen(result: result));
+        return _animatedRoute(QuizResultScreen(result: result));
       case AppRoutes.resultHistory:
-        return MaterialPageRoute(builder: (_) => const ResultHistoryScreen());
+        return _animatedRoute(const ResultHistoryScreen());
       case AppRoutes.detailedResult:
         final resultId = settings.arguments as String;
-        return MaterialPageRoute(builder: (_) => DetailedResultScreen(resultId: resultId));
+        return _animatedRoute(DetailedResultScreen(resultId: resultId));
       case AppRoutes.leaderboard:
         final quizId = settings.arguments as String?;
-        return MaterialPageRoute(builder: (_) => LeaderboardScreen(quizId: quizId));
+        return _animatedRoute(LeaderboardScreen(quizId: quizId));
       case AppRoutes.studyMaterials:
-        return MaterialPageRoute(builder: (_) => const StudyMaterialsScreen());
+        return _animatedRoute(const StudyMaterialsScreen());
       case AppRoutes.announcements:
-        return MaterialPageRoute(builder: (_) => const AnnouncementsScreen());
+        return _animatedRoute(const AnnouncementsScreen());
       case AppRoutes.notifications:
-        return MaterialPageRoute(builder: (_) => const NotificationsScreen());
+        return _animatedRoute(const NotificationsScreen());
       case AppRoutes.editProfile:
-        return MaterialPageRoute(builder: (_) => const EditProfileScreen());
+        return _animatedRoute(const EditProfileScreen());
       case AppRoutes.settings:
-        return MaterialPageRoute(builder: (_) => const SettingsScreen());
+        return _animatedRoute(const SettingsScreen());
       case AppRoutes.helpSupport:
-        return MaterialPageRoute(builder: (_) => const HelpSupportScreen());
+        return _animatedRoute(const HelpSupportScreen());
       default:
-        return MaterialPageRoute(builder: (_) => const SplashScreen());
+        return _animatedRoute(const SplashScreen());
     }
   }
 }

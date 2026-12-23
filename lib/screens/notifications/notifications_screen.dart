@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/animated_widgets.dart';
 import '../../core/widgets/state_views.dart';
 import '../../providers/app_providers.dart';
 
@@ -43,29 +44,32 @@ class NotificationsScreen extends ConsumerWidget {
               itemCount: items.length,
               itemBuilder: (_, idx) {
                 final n = items[idx];
-                return Card(
-                  color: n.isRead ? null : AppColors.primary.withValues(alpha: 0.06),
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    onTap: () async {
-                      if (!n.isRead) {
-                        await ref.read(apiServiceProvider).markNotificationRead(n.id);
-                        ref.invalidate(notificationsProvider);
-                        ref.invalidate(dashboardProvider);
-                      }
-                    },
-                    leading: Icon(
-                      Icons.notifications_active_outlined,
-                      color: n.isRead ? Colors.grey : AppColors.primary,
-                    ),
-                    title: Text(n.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(n.body),
-                        const SizedBox(height: 4),
-                        Text(Formatters.dateTime(n.createdAt), style: Theme.of(context).textTheme.bodySmall),
-                      ],
+                return FadeSlideIn(
+                  index: idx,
+                  child: Card(
+                    color: n.isRead ? null : AppColors.primary.withValues(alpha: 0.06),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: ListTile(
+                      onTap: () async {
+                        if (!n.isRead) {
+                          await ref.read(apiServiceProvider).markNotificationRead(n.id);
+                          ref.invalidate(notificationsProvider);
+                          ref.invalidate(dashboardProvider);
+                        }
+                      },
+                      leading: Icon(
+                        Icons.notifications_active_outlined,
+                        color: n.isRead ? Colors.grey : AppColors.primary,
+                      ),
+                      title: Text(n.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(n.body),
+                          const SizedBox(height: 4),
+                          Text(Formatters.dateTime(n.createdAt), style: Theme.of(context).textTheme.bodySmall),
+                        ],
+                      ),
                     ),
                   ),
                 );
