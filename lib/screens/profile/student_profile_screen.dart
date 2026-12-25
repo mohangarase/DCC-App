@@ -13,6 +13,10 @@ class StudentProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).user;
+    final themeMode = ref.watch(themeModeProvider);
+    final isDark = themeMode == ThemeMode.dark ||
+        (themeMode == ThemeMode.system &&
+            MediaQuery.platformBrightnessOf(context) == Brightness.dark);
     final photoUrl = user != null ? AppConfig.resolveMediaUrl(user.profilePhoto) : '';
 
     return Scaffold(
@@ -25,17 +29,20 @@ class StudentProfileScreen extends ConsumerWidget {
             child: Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.primary, AppColors.primaryDark],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(22),
+                gradient: AppColors.heroGradient,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.25),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
               ),
               child: Column(
                 children: [
                   CircleAvatar(
-                    radius: 40,
+                    radius: 42,
                     backgroundColor: Colors.white24,
                     backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
                     child: photoUrl.isEmpty
@@ -43,69 +50,119 @@ class StudentProfileScreen extends ConsumerWidget {
                             (user?.fullName ?? 'S').isNotEmpty
                                 ? user!.fullName[0].toUpperCase()
                                 : 'S',
-                            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
+                            style: const TextStyle(
+                              fontSize: 30,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
                           )
                         : null,
                   ),
                   const SizedBox(height: 12),
                   Text(
                     user?.fullName ?? 'Student',
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(user?.mobile ?? '', style: const TextStyle(color: Colors.white70)),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Registered: ${Formatters.dateOnly(user?.createdAt)}',
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'Registered: ${Formatters.dateOnly(user?.createdAt)}',
+                      style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
+
           FadeSlideIn(
             index: 1,
             child: Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.edit_outlined),
-                  title: const Text('Edit Profile'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.editProfile),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.leaderboard_outlined),
-                  title: const Text('Leaderboard'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.leaderboard),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.settings_outlined),
-                  title: const Text('Settings & Password'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.settings),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.info_outline_rounded),
-                  title: const Text('About Dhakshita Computer Center'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.about),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.support_agent_outlined),
-                  title: const Text('Help & Support'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.helpSupport),
-                ),
-              ],
+              child: Column(
+                children: [
+                  _ProfileTile(
+                    icon: Icons.badge_rounded,
+                    color: AppColors.success,
+                    title: 'My Course & Batch',
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.myAcademics),
+                  ),
+                  const Divider(height: 1),
+                  _ProfileTile(
+                    icon: Icons.public_rounded,
+                    color: AppColors.primary,
+                    title: 'Institute Website Showcase',
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.publicHome),
+                  ),
+                  const Divider(height: 1),
+                  _ProfileTile(
+                    icon: Icons.leaderboard_rounded,
+                    color: AppColors.warning,
+                    title: 'Student Leaderboard',
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.leaderboard),
+                  ),
+                  const Divider(height: 1),
+                  _ProfileTile(
+                    icon: Icons.edit_rounded,
+                    color: AppColors.secondary,
+                    title: 'Edit Profile',
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.editProfile),
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    secondary: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.violet.withValues(alpha: 0.13),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                        color: AppColors.violet,
+                        size: 20,
+                      ),
+                    ),
+                    title: const Text('Dark Mode', style: TextStyle(fontWeight: FontWeight.w600)),
+                    value: isDark,
+                    onChanged: (val) => ref
+                        .read(themeModeProvider.notifier)
+                        .setThemeMode(val ? ThemeMode.dark : ThemeMode.light),
+                  ),
+                  const Divider(height: 1),
+                  _ProfileTile(
+                    icon: Icons.settings_rounded,
+                    color: Colors.blueGrey,
+                    title: 'Settings & Password',
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.settings),
+                  ),
+                  const Divider(height: 1),
+                  _ProfileTile(
+                    icon: Icons.info_outline_rounded,
+                    color: AppColors.primary,
+                    title: 'About Dhakshita Computer Center',
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.about),
+                  ),
+                  const Divider(height: 1),
+                  _ProfileTile(
+                    icon: Icons.support_agent_rounded,
+                    color: const Color(0xFF16A34A),
+                    title: 'Help & Support',
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.helpSupport),
+                  ),
+                ],
+              ),
             ),
-          ),
           ),
           const SizedBox(height: 18),
           OutlinedButton.icon(
@@ -232,5 +289,36 @@ class StudentProfileScreen extends ConsumerWidget {
       },
     );
     passwordController.dispose();
+  }
+}
+
+class _ProfileTile extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final VoidCallback onTap;
+
+  const _ProfileTile({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.13),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, color: color, size: 20),
+      ),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
+    );
   }
 }

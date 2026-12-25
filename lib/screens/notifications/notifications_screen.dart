@@ -47,9 +47,10 @@ class NotificationsScreen extends ConsumerWidget {
                 return FadeSlideIn(
                   index: idx,
                   child: Card(
-                    color: n.isRead ? null : AppColors.primary.withValues(alpha: 0.06),
+                    color: n.isRead ? null : AppColors.primary.withValues(alpha: 0.07),
                     margin: const EdgeInsets.only(bottom: 10),
                     child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       onTap: () async {
                         if (!n.isRead) {
                           await ref.read(apiServiceProvider).markNotificationRead(n.id);
@@ -57,17 +58,38 @@ class NotificationsScreen extends ConsumerWidget {
                           ref.invalidate(dashboardProvider);
                         }
                       },
-                      leading: Icon(
-                        Icons.notifications_active_outlined,
-                        color: n.isRead ? Colors.grey : AppColors.primary,
+                      leading: CircleAvatar(
+                        backgroundColor: (n.isRead ? Colors.grey : AppColors.primary)
+                            .withValues(alpha: 0.14),
+                        child: Icon(
+                          Icons.notifications_active_rounded,
+                          color: n.isRead ? Colors.grey : AppColors.primary,
+                        ),
                       ),
-                      title: Text(n.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      title: Row(
+                        children: [
+                          Expanded(
+                            child: Text(n.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          ),
+                          if (!n.isRead)
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                        ],
+                      ),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          const SizedBox(height: 4),
                           Text(n.body),
                           const SizedBox(height: 4),
-                          Text(Formatters.dateTime(n.createdAt), style: Theme.of(context).textTheme.bodySmall),
+                          Text(Formatters.dateTime(n.createdAt),
+                              style: Theme.of(context).textTheme.bodySmall),
                         ],
                       ),
                     ),

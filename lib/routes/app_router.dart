@@ -4,6 +4,7 @@ import '../screens/announcements/announcements_screen.dart';
 import '../screens/institute/courses_catalog_screen.dart';
 import '../screens/institute/my_academics_screen.dart';
 import '../screens/institute/online_admission_screen.dart';
+import '../screens/institute/public_home_screen.dart';
 import '../screens/live_classroom/live_classroom_screen.dart';
 import '../screens/typing/typing_practice_screen.dart';
 import '../screens/auth/forgot_password_screen.dart';
@@ -47,6 +48,7 @@ class AppRoutes {
   static const String leaderboard = '/leaderboard';
   static const String studyMaterials = '/study-materials';
   static const String videos = '/videos';
+  static const String publicHome = '/institute-home';
   static const String coursesCatalog = '/courses-catalog';
   static const String onlineAdmission = '/online-admission';
   static const String myAcademics = '/my-academics';
@@ -127,15 +129,18 @@ class AppRouter {
         return _animatedRoute(const StudyMaterialsScreen());
       case AppRoutes.videos:
         return _animatedRoute(const VideoLecturesScreen());
+      case AppRoutes.publicHome:
+        return _animatedRoute(const PublicHomeScreen());
       case AppRoutes.coursesCatalog:
         return _animatedRoute(const CoursesCatalogScreen());
       case AppRoutes.onlineAdmission:
         final args = settings.arguments;
-        if (args is Map<String, String?>) {
+        if (args is Map<String, dynamic>) {
           return _animatedRoute(
             OnlineAdmissionScreen(
-              initialCourseId: args['courseId'],
-              initialBatchId: args['batchId'],
+              initialCourseId: args['courseId']?.toString(),
+              initialBatchId: args['batchId']?.toString(),
+              initialTab: (args['initialTab'] as int?) ?? 0,
             ),
           );
         }

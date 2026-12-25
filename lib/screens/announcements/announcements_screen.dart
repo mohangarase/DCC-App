@@ -1,19 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/animated_widgets.dart';
+import '../../core/widgets/modern_ui.dart';
 import '../../core/widgets/state_views.dart';
 import '../../providers/app_providers.dart';
 
 class AnnouncementsScreen extends ConsumerWidget {
   const AnnouncementsScreen({super.key});
 
+  Color _badgeColor(String type) {
+    switch (type.toLowerCase()) {
+      case 'urgent':
+        return AppColors.error;
+      case 'exam':
+        return AppColors.primary;
+      case 'quiz':
+        return AppColors.success;
+      default:
+        return AppColors.secondary;
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final annAsync = ref.watch(announcementsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Announcements')),
+      appBar: AppBar(title: const Text('Notices & Announcements')),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(announcementsProvider.future),
         child: annAsync.when(
@@ -31,6 +46,7 @@ class AnnouncementsScreen extends ConsumerWidget {
               itemCount: items.length,
               itemBuilder: (_, idx) {
                 final a = items[idx];
+                final c = _badgeColor(a.type);
                 return FadeSlideIn(
                   index: idx,
                   child: Card(
@@ -42,22 +58,25 @@ class AnnouncementsScreen extends ConsumerWidget {
                         children: [
                           Row(
                             children: [
-                              Chip(
-                                label: Text(a.type.toUpperCase()),
-                                visualDensity: VisualDensity.compact,
-                              ),
+                              SoftPill(text: a.type.toUpperCase(), color: c),
                               if (a.isPinned) ...[
                                 const SizedBox(width: 8),
-                                const Icon(Icons.push_pin_rounded, size: 16, color: Colors.amber),
+                                const SoftPill(text: 'PINNED', color: AppColors.warning),
                               ],
                             ],
                           ),
+                          const SizedBox(height: 10),
+                          Text(
+                            a.title,
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                          ),
                           const SizedBox(height: 6),
-                          Text(a.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 6),
-                          Text(a.message),
-                          const SizedBox(height: 8),
-                          Text(Formatters.dateTime(a.createdAt), style: Theme.of(context).textTheme.bodySmall),
+                          Text(a.message, style: const TextStyle(height: 1.4)),
+                          const SizedBox(height: 10),
+                          Text(
+                            Formatters.dateTime(a.createdAt),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         ],
                       ),
                     ),

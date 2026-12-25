@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/animated_widgets.dart';
+import '../../core/widgets/modern_ui.dart';
 import '../../core/widgets/state_views.dart';
 import '../../providers/app_providers.dart';
 import '../../routes/app_router.dart';
@@ -15,7 +16,7 @@ class ResultHistoryScreen extends ConsumerWidget {
     final resultsAsync = ref.watch(resultsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Result History')),
+      appBar: AppBar(title: const Text('My Results')),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(resultsProvider.future),
         child: resultsAsync.when(
@@ -31,60 +32,49 @@ class ResultHistoryScreen extends ConsumerWidget {
             }
 
             final avg = results.fold<double>(0, (sum, r) => sum + r.percentage) / results.length;
+            final passedCount = results.where((r) => r.isPassed).length;
 
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        Column(
-                          children: [
-                            Text('${results.length}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                            const Text('Completed'),
-                          ],
-                        ),
-                        Column(
-                          children: [
-                            Text('${avg.toStringAsFixed(1)}%', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                            const Text('Average Score'),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+                StudentHeroBanner(
+                  badgeText: 'Performance Analytics',
+                  title: '$passedCount of ${results.length} Passed',
+                  subtitle: 'Tap any attempt below to review answers & explanations.',
+                  trailing: ScoreProgressRing(percentage: avg, label: 'Avg'),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 ...results.asMap().entries.map(
                   (entry) {
                     final r = entry.value;
+                    final color = r.isPassed ? AppColors.success : AppColors.error;
                     return FadeSlideIn(
                       index: entry.key,
                       child: Card(
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
                           onTap: () => Navigator.pushNamed(context, AppRoutes.detailedResult, arguments: r.id),
-                          title: Text(r.quizTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          subtitle: Text('${Formatters.dateTime(r.submittedAt)} • ${Formatters.durationLabel(r.timeTakenSeconds)}'),
+                          leading: CircleAvatar(
+                            backgroundColor: color.withValues(alpha: 0.14),
+                            child: Icon(
+                              r.isPassed ? Icons.emoji_events_rounded : Icons.refresh_rounded,
+                              color: color,
+                            ),
+                          ),
+                          title: Text(r.quizTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text(
+                            '${Formatters.dateTime(r.submittedAt)} • ${Formatters.durationLabel(r.timeTakenSeconds)}',
+                          ),
                           trailing: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
                                 '${r.obtainedMarks}/${r.totalMarks} (${r.percentage.toStringAsFixed(0)}%)',
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                style: const TextStyle(fontWeight: FontWeight.w800),
                               ),
-                              Text(
-                                r.isPassed ? 'PASS' : 'FAIL',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: r.isPassed ? AppColors.success : AppColors.error,
-                                ),
-                              ),
+                              const SizedBox(height: 2),
+                              SoftPill(text: r.isPassed ? 'PASS' : 'FAIL', color: color),
                             ],
                           ),
                         ),

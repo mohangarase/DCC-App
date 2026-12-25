@@ -2,19 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/widgets/modern_ui.dart';
 import '../../models/institute_models.dart';
 import '../../providers/app_providers.dart';
+import '../../routes/app_router.dart';
 
 class OnlineAdmissionScreen extends ConsumerStatefulWidget {
   final String? initialCourseId;
   final String? initialBatchId;
-  const OnlineAdmissionScreen({super.key, this.initialCourseId, this.initialBatchId});
+  final int initialTab;
+  const OnlineAdmissionScreen({
+    super.key,
+    this.initialCourseId,
+    this.initialBatchId,
+    this.initialTab = 0,
+  });
 
   @override
   ConsumerState<OnlineAdmissionScreen> createState() => _OnlineAdmissionScreenState();
 }
 
-class _OnlineAdmissionScreenState extends ConsumerState<OnlineAdmissionScreen> {
+class _OnlineAdmissionScreenState extends ConsumerState<OnlineAdmissionScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
   final _fatherCtrl = TextEditingController();
@@ -41,12 +51,18 @@ class _OnlineAdmissionScreenState extends ConsumerState<OnlineAdmissionScreen> {
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTab.clamp(0, 1),
+    );
     _selectedCourseId = widget.initialCourseId;
     _selectedBatchId = widget.initialBatchId;
   }
 
   @override
   void dispose() {
+    _tabController.dispose();
     _nameCtrl.dispose();
     _fatherCtrl.dispose();
     _dobCtrl.dispose();
@@ -132,56 +148,85 @@ class _OnlineAdmissionScreenState extends ConsumerState<OnlineAdmissionScreen> {
         ? ref.watch(publicBatchesProvider(_selectedCourseId))
         : const AsyncValue<List<BatchModel>>.data([]);
 
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Online Admission'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Apply Online'),
-              Tab(text: 'Track Status'),
-            ],
-          ),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Online Admission'),
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: const [
+            Tab(text: 'Apply Online'),
+            Tab(text: 'Track Status'),
+          ],
         ),
-        body: TabBarView(
-          children: [
-            // Tab 1: Apply
-            _submitted != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 56),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Application Submitted!',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleLarge
-                                    ?.copyWith(fontWeight: FontWeight.bold),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          // Tab 1: Apply
+          _submitted != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: AppColors.success.withValues(alpha: 0.14),
+                                shape: BoxShape.circle,
                               ),
-                              const SizedBox(height: 8),
-                              Text('Admission No: ${_submitted!.admissionNumber}',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.bold, color: AppColors.primary)),
-                              const SizedBox(height: 16),
-                              ElevatedButton(
-                                onPressed: () => setState(() => _submitted = null),
-                                child: const Text('Submit Another Form'),
+                              child: const Icon(
+                                Icons.check_circle_rounded,
+                                color: AppColors.success,
+                                size: 48,
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              'Application Submitted!',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 8),
+                            SoftPill(
+                              text: 'Admission No: ${_submitted!.admissionNumber}',
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Save this number to track approval & portal activation.',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            const SizedBox(height: 18),
+                            ElevatedButton.icon(
+                              onPressed: () {
+                                _trackAdmCtrl.text = _submitted!.admissionNumber;
+                                _trackMobCtrl.text = _submitted!.mobile;
+                                _tabController.animateTo(1);
+                                _track();
+                              },
+                              icon: const Icon(Icons.track_changes_rounded),
+                              label: const Text('Track Application Status'),
+                            ),
+                            const SizedBox(height: 10),
+                            OutlinedButton(
+                              onPressed: () => setState(() => _submitted = null),
+                              child: const Text('Submit Another Form'),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  )
-                : Form(
+                  ),
+                )
+              : Form(
                     key: _formKey,
                     child: ListView(
                       padding: const EdgeInsets.all(16),
@@ -396,6 +441,24 @@ class _OnlineAdmissionScreenState extends ConsumerState<OnlineAdmissionScreen> {
                             Text('Roll Number: ${_tracked!.rollNumber}',
                                 style: const TextStyle(
                                     color: AppColors.success, fontWeight: FontWeight.bold)),
+                          if (_tracked!.remarks.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text('Remarks: ${_tracked!.remarks}',
+                                style: Theme.of(context).textTheme.bodySmall),
+                          ],
+                          if (_tracked!.status == 'approved') ...[
+                            const SizedBox(height: 14),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(backgroundColor: AppColors.success),
+                              onPressed: () => Navigator.pushNamedAndRemoveUntil(
+                                context,
+                                AppRoutes.login,
+                                (_) => false,
+                              ),
+                              icon: const Icon(Icons.login_rounded),
+                              label: const Text('Login to Student Portal'),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -405,7 +468,6 @@ class _OnlineAdmissionScreenState extends ConsumerState<OnlineAdmissionScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 }
