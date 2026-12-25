@@ -7,7 +7,8 @@ import '../../providers/app_providers.dart';
 
 class OnlineAdmissionScreen extends ConsumerStatefulWidget {
   final String? initialCourseId;
-  const OnlineAdmissionScreen({super.key, this.initialCourseId});
+  final String? initialBatchId;
+  const OnlineAdmissionScreen({super.key, this.initialCourseId, this.initialBatchId});
 
   @override
   ConsumerState<OnlineAdmissionScreen> createState() => _OnlineAdmissionScreenState();
@@ -41,6 +42,7 @@ class _OnlineAdmissionScreenState extends ConsumerState<OnlineAdmissionScreen> {
   void initState() {
     super.initState();
     _selectedCourseId = widget.initialCourseId;
+    _selectedBatchId = widget.initialBatchId;
   }
 
   @override

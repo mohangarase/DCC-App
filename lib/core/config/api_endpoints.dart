@@ -24,6 +24,14 @@ class ApiEndpoints {
 
   static const String studyMaterials = '/study-materials';
   static const String videos = '/videos';
+  static const String typingParagraphs = '/typing/paragraphs';
+  static const String typingSubmit = '/typing/submit';
+  static const String typingResults = '/typing/results';
+  static const String liveSessionsActive = '/live-sessions/active';
+  static String liveSessionJoin(String id) => '/live-sessions/$id/join';
+  static String liveSessionLeave(String id) => '/live-sessions/$id/leave';
+  static String liveSessionSignal(String id) => '/live-sessions/$id/signal';
+  static String liveSessionSignals(String id) => '/live-sessions/$id/signals';
   static const String settings = '/settings';
   static const String publicCourses = '/public/courses';
   static const String publicBatches = '/public/batches';

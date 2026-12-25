@@ -4,6 +4,8 @@ import '../screens/announcements/announcements_screen.dart';
 import '../screens/institute/courses_catalog_screen.dart';
 import '../screens/institute/my_academics_screen.dart';
 import '../screens/institute/online_admission_screen.dart';
+import '../screens/live_classroom/live_classroom_screen.dart';
+import '../screens/typing/typing_practice_screen.dart';
 import '../screens/auth/forgot_password_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/signup_screen.dart';
@@ -48,6 +50,8 @@ class AppRoutes {
   static const String coursesCatalog = '/courses-catalog';
   static const String onlineAdmission = '/online-admission';
   static const String myAcademics = '/my-academics';
+  static const String liveClassroom = '/live-classroom';
+  static const String typing = '/typing';
   static const String announcements = '/announcements';
   static const String notifications = '/notifications';
   static const String editProfile = '/edit-profile';
@@ -126,10 +130,22 @@ class AppRouter {
       case AppRoutes.coursesCatalog:
         return _animatedRoute(const CoursesCatalogScreen());
       case AppRoutes.onlineAdmission:
-        final courseId = settings.arguments as String?;
-        return _animatedRoute(OnlineAdmissionScreen(initialCourseId: courseId));
+        final args = settings.arguments;
+        if (args is Map<String, String?>) {
+          return _animatedRoute(
+            OnlineAdmissionScreen(
+              initialCourseId: args['courseId'],
+              initialBatchId: args['batchId'],
+            ),
+          );
+        }
+        return _animatedRoute(OnlineAdmissionScreen(initialCourseId: args as String?));
       case AppRoutes.myAcademics:
         return _animatedRoute(const MyAcademicsScreen());
+      case AppRoutes.liveClassroom:
+        return _animatedRoute(const LiveClassroomScreen());
+      case AppRoutes.typing:
+        return _animatedRoute(const TypingPracticeScreen());
       case AppRoutes.announcements:
         return _animatedRoute(const AnnouncementsScreen());
       case AppRoutes.notifications:

@@ -6,9 +6,11 @@ import '../core/storage/prefs_service.dart';
 import '../core/storage/secure_storage_service.dart';
 import '../models/category_model.dart';
 import '../models/institute_models.dart';
+import '../models/live_session_model.dart';
 import '../models/misc_models.dart';
 import '../models/quiz_model.dart';
 import '../models/result_model.dart';
+import '../models/typing_models.dart';
 import '../models/user_model.dart';
 import '../services/dcc_api_service.dart';
 
@@ -264,6 +266,18 @@ final publicBatchesProvider =
 
 final myAcademicsProvider = FutureProvider.autoDispose<MyAcademicsModel>((ref) {
   return ref.watch(apiServiceProvider).getMyAcademics();
+});
+
+final typingParagraphsProvider = FutureProvider.autoDispose<List<TypingParagraphModel>>((ref) {
+  return ref.watch(apiServiceProvider).getTypingParagraphs();
+});
+
+final typingResultsProvider = FutureProvider.autoDispose<List<TypingResultModel>>((ref) {
+  return ref.watch(apiServiceProvider).getMyTypingResults();
+});
+
+final activeLiveSessionsProvider = FutureProvider.autoDispose<List<LiveSessionModel>>((ref) {
+  return ref.watch(apiServiceProvider).getActiveLiveSessions();
 });
 
 final announcementsProvider = FutureProvider.autoDispose<List<AnnouncementModel>>((ref) {

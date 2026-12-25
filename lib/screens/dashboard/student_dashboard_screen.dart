@@ -224,6 +224,35 @@ class StudentDashboardScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 8),
+              FadeSlideIn(
+                index: 5,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.videocam_rounded, color: AppColors.error),
+                          title: const Text('Live Classroom',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          onTap: () => Navigator.pushNamed(context, AppRoutes.liveClassroom),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.keyboard_rounded, color: AppColors.secondary),
+                          title: const Text('Typing Lab',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          onTap: () => Navigator.pushNamed(context, AppRoutes.typing),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 22),
 
               // Available Quizzes

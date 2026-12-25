@@ -3,10 +3,12 @@ import '../core/config/api_endpoints.dart';
 import '../core/network/api_exception.dart';
 import '../models/category_model.dart';
 import '../models/institute_models.dart';
+import '../models/live_session_model.dart';
 import '../models/misc_models.dart';
 import '../models/question_model.dart';
 import '../models/quiz_model.dart';
 import '../models/result_model.dart';
+import '../models/typing_models.dart';
 import '../models/user_model.dart';
 
 class DccApiService {
@@ -411,6 +413,132 @@ class DccApiService {
   Future<void> markAllNotificationsRead() async {
     try {
       await _dio.patch(ApiEndpoints.markAllNotificationsRead);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<List<TypingParagraphModel>> getTypingParagraphs() async {
+    try {
+      final res = await _dio.get(ApiEndpoints.typingParagraphs);
+      return (res.data['data'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(TypingParagraphModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<TypingResultModel> submitTypingTest({
+    required String paragraphId,
+    required String paragraphTitle,
+    required int durationMinutes,
+    required int timeTakenSeconds,
+    required int totalTypedChars,
+    required int correctChars,
+    required int totalMistakes,
+    int uncorrectedErrors = 0,
+    int backspaceCount = 0,
+    bool completedParagraph = false,
+  }) async {
+    try {
+      final res = await _dio.post(ApiEndpoints.typingSubmit, data: {
+        'paragraphId': paragraphId,
+        'paragraphTitle': paragraphTitle,
+        'durationMinutes': durationMinutes,
+        'timeTakenSeconds': timeTakenSeconds,
+        'totalTypedChars': totalTypedChars,
+        'correctChars': correctChars,
+        'totalMistakes': totalMistakes,
+        'uncorrectedErrors': uncorrectedErrors,
+        'backspaceCount': backspaceCount,
+        'completedParagraph': completedParagraph,
+      });
+      return TypingResultModel.fromJson(res.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<List<TypingResultModel>> getMyTypingResults() async {
+    try {
+      final res = await _dio.get(ApiEndpoints.typingResults);
+      return (res.data['data'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(TypingResultModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<List<LiveSessionModel>> getActiveLiveSessions() async {
+    try {
+      final res = await _dio.get(ApiEndpoints.liveSessionsActive);
+      final data = res.data['data'] as Map<String, dynamic>? ?? {};
+      return (data['sessions'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(LiveSessionModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<({LiveSessionModel session, String peerId, List<dynamic> iceServers})> joinLiveSession(
+    String sessionId,
+  ) async {
+    try {
+      final res = await _dio.post(ApiEndpoints.liveSessionJoin(sessionId), data: {});
+      final data = res.data['data'] as Map<String, dynamic>;
+      return (
+        session: LiveSessionModel.fromJson(data['session'] as Map<String, dynamic>),
+        peerId: data['peerId'].toString(),
+        iceServers: (data['iceServers'] as List? ?? []),
+      );
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> leaveLiveSession(String sessionId, {required String peerId}) async {
+    try {
+      await _dio.post(ApiEndpoints.liveSessionLeave(sessionId), data: {'peerId': peerId});
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> sendLiveSignal({
+    required String sessionId,
+    required String fromPeerId,
+    required String toPeerId,
+    required String type,
+    required Map<String, dynamic> payload,
+  }) async {
+    try {
+      await _dio.post(ApiEndpoints.liveSessionSignal(sessionId), data: {
+        'fromPeerId': fromPeerId,
+        'toPeerId': toPeerId,
+        'type': type,
+        'payload': payload,
+      });
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> pollLiveSignals({
+    required String sessionId,
+    required String peerId,
+  }) async {
+    try {
+      final res = await _dio.get(
+        ApiEndpoints.liveSessionSignals(sessionId),
+        queryParameters: {'peerId': peerId},
+      );
+      return res.data['data'] as Map<String, dynamic>? ?? {};
     } on DioException catch (e) {
       throw ApiException.fromDioError(e);
     }
