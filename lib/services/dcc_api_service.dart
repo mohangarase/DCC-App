@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import '../core/config/api_endpoints.dart';
 import '../core/network/api_exception.dart';
 import '../models/category_model.dart';
+import '../models/institute_models.dart';
 import '../models/misc_models.dart';
 import '../models/question_model.dart';
 import '../models/quiz_model.dart';
@@ -44,6 +45,19 @@ class DccApiService {
         'mobile': mobile,
         'password': password,
       });
+      final data = res.data['data'] as Map<String, dynamic>;
+      return (
+        token: data['token'].toString(),
+        user: UserModel.fromJson(data['user'] as Map<String, dynamic>),
+      );
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<({String token, UserModel user})> refreshSession() async {
+    try {
+      final res = await _dio.post(ApiEndpoints.refresh);
       final data = res.data['data'] as Map<String, dynamic>;
       return (
         token: data['token'].toString(),
@@ -253,6 +267,110 @@ class DccApiService {
           .whereType<Map<String, dynamic>>()
           .map(StudyMaterialModel.fromJson)
           .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<List<VideoLectureModel>> getVideos({String? categoryId}) async {
+    try {
+      final res = await _dio.get(
+        ApiEndpoints.videos,
+        queryParameters: {
+          if (categoryId != null && categoryId.isNotEmpty) 'categoryId': categoryId,
+        },
+      );
+      return (res.data['data'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(VideoLectureModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<CenterSettingsModel> getSettings() async {
+    try {
+      final res = await _dio.get(ApiEndpoints.settings);
+      return CenterSettingsModel.fromJson(res.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<List<CourseModel>> getPublicCourses() async {
+    try {
+      final res = await _dio.get(ApiEndpoints.publicCourses);
+      return (res.data['data'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(CourseModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<List<BatchModel>> getPublicBatches({String? courseId}) async {
+    try {
+      final res = await _dio.get(
+        ApiEndpoints.publicBatches,
+        queryParameters: {
+          if (courseId != null && courseId.isNotEmpty) 'courseId': courseId,
+        },
+      );
+      return (res.data['data'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(BatchModel.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<AdmissionModel> submitOnlineAdmission({
+    required Map<String, String> fields,
+    List<int>? photoBytes,
+    String? photoFilename,
+  }) async {
+    try {
+      final formData = FormData.fromMap({
+        ...fields,
+        if (photoBytes != null && photoBytes.isNotEmpty)
+          'photo': MultipartFile.fromBytes(
+            photoBytes,
+            filename: photoFilename ?? 'photo.jpg',
+          ),
+      });
+      final res = await _dio.post(ApiEndpoints.publicAdmissions, data: formData);
+      return AdmissionModel.fromJson(res.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<AdmissionModel> trackAdmission({
+    String? admissionNumber,
+    String? mobile,
+  }) async {
+    try {
+      final res = await _dio.get(
+        ApiEndpoints.trackAdmission,
+        queryParameters: {
+          if (admissionNumber != null && admissionNumber.isNotEmpty)
+            'admissionNumber': admissionNumber,
+          if (mobile != null && mobile.isNotEmpty) 'mobile': mobile,
+        },
+      );
+      return AdmissionModel.fromJson(res.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<MyAcademicsModel> getMyAcademics() async {
+    try {
+      final res = await _dio.get(ApiEndpoints.myAcademics);
+      return MyAcademicsModel.fromJson(res.data['data'] as Map<String, dynamic>);
     } on DioException catch (e) {
       throw ApiException.fromDioError(e);
     }

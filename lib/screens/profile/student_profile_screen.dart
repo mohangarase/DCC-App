@@ -91,6 +91,13 @@ class StudentProfileScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 ListTile(
+                  leading: const Icon(Icons.info_outline_rounded),
+                  title: const Text('About Dhakshita Computer Center'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.about),
+                ),
+                const Divider(height: 1),
+                ListTile(
                   leading: const Icon(Icons.support_agent_outlined),
                   title: const Text('Help & Support'),
                   trailing: const Icon(Icons.chevron_right),

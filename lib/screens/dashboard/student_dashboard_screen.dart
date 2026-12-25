@@ -176,6 +176,54 @@ class StudentDashboardScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 12),
+              FadeSlideIn(
+                index: 3,
+                child: Card(
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: const Color(0xFFE11D48).withValues(alpha: 0.12),
+                      child: const Icon(Icons.play_circle_fill_rounded, color: Color(0xFFE11D48)),
+                    ),
+                    title: const Text(
+                      'Video Classes (YouTube)',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: const Text('Watch subject & category-wise recorded tutorials'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.videos),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              FadeSlideIn(
+                index: 4,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.school_rounded, color: AppColors.primary),
+                          title: const Text('Courses & Admission',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          onTap: () => Navigator.pushNamed(context, AppRoutes.coursesCatalog),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.badge_rounded, color: AppColors.success),
+                          title: const Text('My Course & Batch',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          onTap: () => Navigator.pushNamed(context, AppRoutes.myAcademics),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 22),
 
               // Available Quizzes

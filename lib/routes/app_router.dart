@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../models/result_model.dart';
 import '../screens/announcements/announcements_screen.dart';
+import '../screens/institute/courses_catalog_screen.dart';
+import '../screens/institute/my_academics_screen.dart';
+import '../screens/institute/online_admission_screen.dart';
 import '../screens/auth/forgot_password_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/signup_screen.dart';
@@ -8,6 +11,7 @@ import '../screens/leaderboard/leaderboard_screen.dart';
 import '../screens/main/main_shell_screen.dart';
 import '../screens/notifications/notifications_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
+import '../screens/profile/about_screen.dart';
 import '../screens/profile/edit_profile_screen.dart';
 import '../screens/profile/help_support_screen.dart';
 import '../screens/profile/settings_screen.dart';
@@ -20,6 +24,7 @@ import '../screens/result/quiz_result_screen.dart';
 import '../screens/result/result_history_screen.dart';
 import '../screens/splash/splash_screen.dart';
 import '../screens/study_materials/study_materials_screen.dart';
+import '../screens/videos/video_lectures_screen.dart';
 
 class AppRoutes {
   AppRoutes._();
@@ -39,10 +44,15 @@ class AppRoutes {
   static const String detailedResult = '/detailed-result';
   static const String leaderboard = '/leaderboard';
   static const String studyMaterials = '/study-materials';
+  static const String videos = '/videos';
+  static const String coursesCatalog = '/courses-catalog';
+  static const String onlineAdmission = '/online-admission';
+  static const String myAcademics = '/my-academics';
   static const String announcements = '/announcements';
   static const String notifications = '/notifications';
   static const String editProfile = '/edit-profile';
   static const String settings = '/settings';
+  static const String about = '/about';
   static const String helpSupport = '/help-support';
 }
 
@@ -111,6 +121,15 @@ class AppRouter {
         return _animatedRoute(LeaderboardScreen(quizId: quizId));
       case AppRoutes.studyMaterials:
         return _animatedRoute(const StudyMaterialsScreen());
+      case AppRoutes.videos:
+        return _animatedRoute(const VideoLecturesScreen());
+      case AppRoutes.coursesCatalog:
+        return _animatedRoute(const CoursesCatalogScreen());
+      case AppRoutes.onlineAdmission:
+        final courseId = settings.arguments as String?;
+        return _animatedRoute(OnlineAdmissionScreen(initialCourseId: courseId));
+      case AppRoutes.myAcademics:
+        return _animatedRoute(const MyAcademicsScreen());
       case AppRoutes.announcements:
         return _animatedRoute(const AnnouncementsScreen());
       case AppRoutes.notifications:
@@ -119,6 +138,8 @@ class AppRouter {
         return _animatedRoute(const EditProfileScreen());
       case AppRoutes.settings:
         return _animatedRoute(const SettingsScreen());
+      case AppRoutes.about:
+        return _animatedRoute(const AboutScreen());
       case AppRoutes.helpSupport:
         return _animatedRoute(const HelpSupportScreen());
       default:

@@ -125,6 +125,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.pushNamed(context, AppRoutes.coursesCatalog),
+                      icon: const Icon(Icons.school_outlined),
+                      label: const Text('Explore Courses & Online Admission'),
+                    ),
                   ],
                 ),
               ),

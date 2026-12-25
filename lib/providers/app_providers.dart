@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/network/api_exception.dart';
 import '../core/network/dio_client.dart';
 import '../core/storage/prefs_service.dart';
 import '../core/storage/secure_storage_service.dart';
 import '../models/category_model.dart';
+import '../models/institute_models.dart';
 import '../models/misc_models.dart';
 import '../models/quiz_model.dart';
 import '../models/result_model.dart';
@@ -84,6 +86,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   DccApiService get _api => _ref.read(apiServiceProvider);
   SecureStorageService get _storage => _ref.read(secureStorageProvider);
+  PrefsService get _prefs => _ref.read(prefsServiceProvider);
 
   Future<bool> checkSession() async {
     final token = await _storage.getToken();
@@ -91,14 +94,45 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = const AuthState(status: AuthStatus.unauthenticated);
       return false;
     }
+
+    final cachedUser = await _prefs.getCachedUser();
+
     try {
-      final user = await _api.getProfile();
-      state = AuthState(status: AuthStatus.authenticated, user: user);
+      final refreshed = await _api.refreshSession();
+      await _storage.saveToken(refreshed.token);
+      await _prefs.saveCachedUser(refreshed.user);
+      state = AuthState(status: AuthStatus.authenticated, user: refreshed.user);
       return true;
-    } catch (_) {
-      await _storage.clearToken();
-      state = const AuthState(status: AuthStatus.unauthenticated);
-      return false;
+    } catch (e) {
+      if (e is ApiException && (e.statusCode == 401 || e.statusCode == 403)) {
+        await _storage.clearToken();
+        await _prefs.clearCachedUser();
+        state = const AuthState(status: AuthStatus.unauthenticated);
+        return false;
+      }
+
+      // Fallback to getProfile if /auth/refresh isn't deployed yet (e.g. 404)
+      try {
+        final user = await _api.getProfile();
+        await _prefs.saveCachedUser(user);
+        state = AuthState(status: AuthStatus.authenticated, user: user);
+        return true;
+      } catch (profileErr) {
+        if (profileErr is ApiException &&
+            (profileErr.statusCode == 401 || profileErr.statusCode == 403)) {
+          await _storage.clearToken();
+          await _prefs.clearCachedUser();
+          state = const AuthState(status: AuthStatus.unauthenticated);
+          return false;
+        }
+        // Network/timeout/cold-start error: preserve login session until user logs out
+        if (cachedUser != null) {
+          state = AuthState(status: AuthStatus.authenticated, user: cachedUser);
+          return true;
+        }
+        state = const AuthState(status: AuthStatus.authenticated);
+        return true;
+      }
     }
   }
 
@@ -107,6 +141,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       final res = await _api.login(mobile: mobile, password: password);
       await _storage.saveToken(res.token);
+      await _prefs.saveCachedUser(res.user);
       state = AuthState(status: AuthStatus.authenticated, user: res.user);
       return true;
     } catch (e) {
@@ -130,6 +165,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         confirmPassword: confirmPassword,
       );
       await _storage.saveToken(res.token);
+      await _prefs.saveCachedUser(res.user);
       state = AuthState(status: AuthStatus.authenticated, user: res.user);
       return true;
     } catch (e) {
@@ -152,6 +188,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         imageBytes: imageBytes,
         imageFilename: imageFilename,
       );
+      await _prefs.saveCachedUser(updated);
       state = state.copyWith(isLoading: false, user: updated);
       return true;
     } catch (e) {
@@ -162,10 +199,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> logout() async {
     await _storage.clearToken();
+    await _prefs.clearCachedUser();
     state = const AuthState(status: AuthStatus.unauthenticated);
   }
 
   void forceLogout() {
+    _prefs.clearCachedUser();
     state = const AuthState(status: AuthStatus.unauthenticated);
   }
 }
@@ -204,6 +243,27 @@ final leaderboardProvider = FutureProvider.autoDispose.family<List<LeaderboardEn
 
 final materialsProvider = FutureProvider.autoDispose.family<List<StudyMaterialModel>, String?>((ref, categoryId) {
   return ref.watch(apiServiceProvider).getStudyMaterials(categoryId: categoryId);
+});
+
+final videosProvider = FutureProvider.autoDispose.family<List<VideoLectureModel>, String?>((ref, categoryId) {
+  return ref.watch(apiServiceProvider).getVideos(categoryId: categoryId);
+});
+
+final settingsProvider = FutureProvider.autoDispose<CenterSettingsModel>((ref) {
+  return ref.watch(apiServiceProvider).getSettings();
+});
+
+final publicCoursesProvider = FutureProvider.autoDispose<List<CourseModel>>((ref) {
+  return ref.watch(apiServiceProvider).getPublicCourses();
+});
+
+final publicBatchesProvider =
+    FutureProvider.autoDispose.family<List<BatchModel>, String?>((ref, courseId) {
+  return ref.watch(apiServiceProvider).getPublicBatches(courseId: courseId);
+});
+
+final myAcademicsProvider = FutureProvider.autoDispose<MyAcademicsModel>((ref) {
+  return ref.watch(apiServiceProvider).getMyAcademics();
 });
 
 final announcementsProvider = FutureProvider.autoDispose<List<AnnouncementModel>>((ref) {

@@ -166,3 +166,82 @@ class DashboardDataModel {
     );
   }
 }
+
+class VideoLectureModel {
+  final String id;
+  final String title;
+  final String description;
+  final String categoryId;
+  final String categoryName;
+  final String youtubeUrl;
+  final String youtubeId;
+  final String thumbnailUrl;
+  final String durationLabel;
+
+  VideoLectureModel({
+    required this.id,
+    required this.title,
+    this.description = '',
+    this.categoryId = '',
+    this.categoryName = '',
+    required this.youtubeUrl,
+    required this.youtubeId,
+    this.thumbnailUrl = '',
+    this.durationLabel = '',
+  });
+
+  factory VideoLectureModel.fromJson(Map<String, dynamic> json) {
+    final cat = json['categoryId'];
+    final catId = cat is Map<String, dynamic> ? (cat['_id'] ?? '').toString() : (cat ?? '').toString();
+    final catName = cat is Map<String, dynamic> ? (cat['name'] ?? '').toString() : '';
+    return VideoLectureModel(
+      id: (json['_id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+      categoryId: catId,
+      categoryName: catName,
+      youtubeUrl: (json['youtubeUrl'] ?? '').toString(),
+      youtubeId: (json['youtubeId'] ?? '').toString(),
+      thumbnailUrl: (json['thumbnailUrl'] ?? '').toString(),
+      durationLabel: (json['durationLabel'] ?? '').toString(),
+    );
+  }
+}
+
+class CenterSettingsModel {
+  final String centerName;
+  final String address;
+  final String timings;
+  final String callNumber;
+  final String whatsappNumber;
+  final String supportEmail;
+  final String aboutText;
+  final String directorName;
+  final String establishedYear;
+
+  const CenterSettingsModel({
+    required this.centerName,
+    required this.address,
+    required this.timings,
+    required this.callNumber,
+    required this.whatsappNumber,
+    this.supportEmail = '',
+    this.aboutText = '',
+    this.directorName = '',
+    this.establishedYear = '',
+  });
+
+  factory CenterSettingsModel.fromJson(Map<String, dynamic> json) {
+    return CenterSettingsModel(
+      centerName: (json['centerName'] ?? 'Dhakshita Computer Center').toString(),
+      address: (json['address'] ?? '').toString(),
+      timings: (json['timings'] ?? 'Mon - Sat: 8:00 AM to 7:00 PM').toString(),
+      callNumber: (json['callNumber'] ?? '+919999999999').toString(),
+      whatsappNumber: (json['whatsappNumber'] ?? '919999999999').toString(),
+      supportEmail: (json['supportEmail'] ?? '').toString(),
+      aboutText: (json['aboutText'] ?? '').toString(),
+      directorName: (json['directorName'] ?? '').toString(),
+      establishedYear: (json['establishedYear'] ?? '').toString(),
+    );
+  }
+}

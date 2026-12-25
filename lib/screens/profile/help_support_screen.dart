@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/config/app_config.dart';
+import '../../models/misc_models.dart';
+import '../../providers/app_providers.dart';
 
-class HelpSupportScreen extends StatelessWidget {
+class HelpSupportScreen extends ConsumerWidget {
   const HelpSupportScreen({super.key});
 
   Future<void> _launch(BuildContext context, Uri uri) async {
@@ -16,7 +19,19 @@ class HelpSupportScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settingsAsync = ref.watch(settingsProvider);
+    final settings = settingsAsync.valueOrNull ??
+        const CenterSettingsModel(
+          centerName: AppConfig.fullName,
+          address: '',
+          timings: 'Mon - Sat: 8:00 AM to 7:00 PM',
+          callNumber: AppConfig.supportPhone,
+          whatsappNumber: AppConfig.supportWhatsApp,
+        );
+
+    final waDigits = settings.whatsappNumber.replaceAll(RegExp(r'\D'), '');
+
     return Scaffold(
       appBar: AppBar(title: const Text('Help & Support')),
       body: ListView(
@@ -29,26 +44,34 @@ class HelpSupportScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    AppConfig.fullName,
+                    settings.centerName,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                   ),
+                  if (settings.address.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(settings.address),
+                  ],
                   const SizedBox(height: 6),
-                  const Text('Mon - Sat: 8:00 AM to 7:00 PM'),
+                  Text(settings.timings),
                   const SizedBox(height: 4),
-                  const Text('Support Phone: ${AppConfig.supportPhone}'),
+                  Text('Support Phone: ${settings.callNumber}'),
+                  if (settings.supportEmail.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text('Email: ${settings.supportEmail}'),
+                  ],
                 ],
               ),
             ),
           ),
           const SizedBox(height: 16),
           ElevatedButton.icon(
-            onPressed: () => _launch(context, Uri.parse('tel:${AppConfig.supportPhone}')),
+            onPressed: () => _launch(context, Uri.parse('tel:${settings.callNumber}')),
             icon: const Icon(Icons.call_rounded),
-            label: const Text('Call Dakshita Computer Center'),
+            label: Text('Call (${settings.callNumber})'),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
-            onPressed: () => _launch(context, Uri.parse('https://wa.me/${AppConfig.supportWhatsApp}')),
+            onPressed: () => _launch(context, Uri.parse('https://wa.me/$waDigits')),
             icon: const Icon(Icons.chat_rounded),
             label: const Text('WhatsApp Support'),
           ),

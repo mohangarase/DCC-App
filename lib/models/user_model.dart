@@ -28,4 +28,16 @@ class UserModel {
       createdAt: json['createdAt'] != null ? DateTime.tryParse(json['createdAt'].toString()) : null,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'fullName': fullName,
+      'mobile': mobile,
+      'role': role,
+      'profilePhoto': profilePhoto,
+      'isActive': isActive,
+      'createdAt': createdAt?.toIso8601String(),
+    };
+  }
 }
