@@ -100,9 +100,9 @@ class StudentProfileScreen extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   _ProfileTile(
-                    icon: Icons.public_rounded,
+                    icon: Icons.school_rounded,
                     color: AppColors.primary,
-                    title: 'Institute Website Showcase',
+                    title: 'Institute Overview & Batches',
                     onTap: () => Navigator.pushNamed(context, AppRoutes.publicHome),
                   ),
                   const Divider(height: 1),

@@ -19,43 +19,40 @@ class StudentDashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: GestureDetector(
-          onTap: () => Navigator.pushNamed(context, AppRoutes.publicHome),
-          child: Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  gradient: AppColors.heroGradient,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.school_rounded, color: Colors.white, size: 20),
+        title: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                gradient: AppColors.heroGradient,
+                borderRadius: BorderRadius.circular(12),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Dhakshita Computer Center',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                    ),
-                    Text(
-                      'Hi, ${user?.fullName ?? "Student"} • Tap for Website',
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 11,
-                          ),
-                    ),
-                  ],
-                ),
+              child: const Icon(Icons.school_rounded, color: Colors.white, size: 20),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Dhakshita Computer Center',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    'Welcome, ${user?.fullName ?? "Student"}',
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11.5,
+                        ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         actions: [
           IconButton(
@@ -114,7 +111,7 @@ class StudentDashboardScreen extends ConsumerWidget {
                         ),
                         onPressed: () => Navigator.pushNamed(context, AppRoutes.typing),
                         icon: const Icon(Icons.keyboard_rounded, size: 17),
-                        label: const Text('Typing Lab'),
+                        label: const Text('Typing Reports'),
                       ),
                     ],
                   ),
@@ -281,7 +278,7 @@ class StudentDashboardScreen extends ConsumerWidget {
                     ),
                     _HubTile(
                       icon: Icons.keyboard_rounded,
-                      label: 'Typing Lab',
+                      label: 'Typing Reports',
                       color: AppColors.secondary,
                       onTap: () => Navigator.pushNamed(context, AppRoutes.typing),
                     ),
@@ -322,10 +319,10 @@ class StudentDashboardScreen extends ConsumerWidget {
                       onTap: () => Navigator.pushNamed(context, AppRoutes.announcements),
                     ),
                     _HubTile(
-                      icon: Icons.public_rounded,
-                      label: 'Website',
+                      icon: Icons.support_agent_rounded,
+                      label: 'Help & Support',
                       color: AppColors.primary,
-                      onTap: () => Navigator.pushNamed(context, AppRoutes.publicHome),
+                      onTap: () => Navigator.pushNamed(context, AppRoutes.helpSupport),
                     ),
                   ],
                 ),

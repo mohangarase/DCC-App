@@ -1,7 +1,9 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/animated_widgets.dart';
+import '../../core/widgets/modern_ui.dart';
 import '../../core/widgets/state_views.dart';
 import '../../models/typing_models.dart';
 import '../../providers/app_providers.dart';
@@ -14,438 +16,274 @@ class TypingPracticeScreen extends ConsumerStatefulWidget {
 }
 
 class _TypingPracticeScreenState extends ConsumerState<TypingPracticeScreen> {
-  final TextEditingController _inputCtrl = TextEditingController();
+  String _langFilter = 'all';
 
-  String _language = 'english';
-  int _durationMinutes = 5;
-  String? _selectedParagraphId;
-
-  DateTime? _startedAt;
-  Timer? _timer;
-  int _elapsedSeconds = 0;
-  int _remainingSeconds = 5 * 60;
-  int _totalMistakes = 0;
-  int _correctKeystrokes = 0;
-  int _backspaceCount = 0;
-  String _prevText = '';
-
-  bool _submitting = false;
-  TypingResultModel? _submittedResult;
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _inputCtrl.dispose();
-    super.dispose();
-  }
-
-  void _resetSession({int? newDuration}) {
-    final dur = newDuration ?? _durationMinutes;
-    _timer?.cancel();
-    _timer = null;
-    _inputCtrl.clear();
-    setState(() {
-      _durationMinutes = dur;
-      _startedAt = null;
-      _elapsedSeconds = 0;
-      _remainingSeconds = dur * 60;
-      _totalMistakes = 0;
-      _correctKeystrokes = 0;
-      _backspaceCount = 0;
-      _prevText = '';
-      _submittedResult = null;
-    });
-  }
-
-  void _startTimerIfNeeded(TypingParagraphModel paragraph) {
-    if (_startedAt != null || _submittedResult != null) return;
-    _startedAt = DateTime.now();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || _startedAt == null) return;
-      final elapsed = DateTime.now().difference(_startedAt!).inSeconds.clamp(1, _durationMinutes * 60);
-      final remaining = (_durationMinutes * 60) - elapsed;
-      setState(() {
-        _elapsedSeconds = elapsed;
-        _remainingSeconds = remaining;
-      });
-      if (remaining <= 0) {
-        _submitTest(paragraph, completedParagraph: false);
-      }
-    });
-  }
-
-  void _onTextChanged(String nextText, TypingParagraphModel paragraph) {
-    if (_submittedResult != null) return;
-    if (nextText.isNotEmpty) {
-      _startTimerIfNeeded(paragraph);
-    }
-
-    if (nextText.length < _prevText.length) {
-      _backspaceCount += (_prevText.length - nextText.length);
-    } else if (nextText.length > _prevText.length) {
-      final target = paragraph.content;
-      for (int i = _prevText.length; i < nextText.length; i++) {
-        if (i < target.length && nextText[i] == target[i]) {
-          _correctKeystrokes++;
-        } else {
-          _totalMistakes++;
-        }
-      }
-    }
-
-    setState(() {
-      _prevText = nextText;
-    });
-
-    if (nextText.length >= paragraph.content.length) {
-      _submitTest(paragraph, completedParagraph: true);
-    }
-  }
-
-  Future<void> _submitTest(TypingParagraphModel paragraph, {required bool completedParagraph}) async {
-    if (_submitting || _submittedResult != null) return;
-    _timer?.cancel();
-    _timer = null;
-
-    setState(() => _submitting = true);
-    try {
-      final typed = _inputCtrl.text;
-      int uncorrected = 0;
-      for (int i = 0; i < typed.length && i < paragraph.content.length; i++) {
-        if (typed[i] != paragraph.content[i]) uncorrected++;
-      }
-
-      final res = await ref.read(apiServiceProvider).submitTypingTest(
-            paragraphId: paragraph.id,
-            paragraphTitle: paragraph.title,
-            durationMinutes: _durationMinutes,
-            timeTakenSeconds: _elapsedSeconds > 0 ? _elapsedSeconds : 1,
-            totalTypedChars: typed.length,
-            correctChars: _correctKeystrokes,
-            totalMistakes: _totalMistakes,
-            uncorrectedErrors: uncorrected,
-            backspaceCount: _backspaceCount,
-            completedParagraph: completedParagraph,
-          );
-      setState(() => _submittedResult = res);
-      ref.invalidate(typingResultsProvider);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
-
-  String _formatTime(int secs) {
-    final m = secs ~/ 60;
-    final s = secs % 60;
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-  }
-
-  List<TextSpan> _buildHighlightedSpans(String target, String typed, BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final spans = <TextSpan>[];
-    final len = target.length;
-    for (int i = 0; i < len; i++) {
-      final ch = target[i];
-      if (i < typed.length) {
-        final isMatch = typed[i] == ch;
-        spans.add(
-          TextSpan(
-            text: ch,
-            style: TextStyle(
-              color: isMatch ? Colors.green.shade600 : Colors.red.shade600,
-              backgroundColor: isMatch
-                  ? Colors.green.withValues(alpha: 0.12)
-                  : Colors.red.withValues(alpha: 0.18),
-              fontWeight: FontWeight.w600,
+  void _showResultDetailSheet(BuildContext context, TypingResultModel r) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                SoftPill(
+                  text: r.language.toUpperCase(),
+                  color: r.language == 'hindi' ? AppColors.warning : AppColors.primary,
+                ),
+                const SizedBox(width: 8),
+                SoftPill(text: '${r.durationMinutes} min Mode', color: AppColors.secondary),
+              ],
             ),
-          ),
-        );
-      } else if (i == typed.length) {
-        spans.add(
-          TextSpan(
-            text: ch,
-            style: TextStyle(
-              color: AppColors.primary,
-              backgroundColor: AppColors.primary.withValues(alpha: 0.18),
-              decoration: TextDecoration.underline,
-              fontWeight: FontWeight.bold,
+            const SizedBox(height: 10),
+            Text(
+              r.paragraphTitle.isNotEmpty ? r.paragraphTitle : 'Typing Test Report',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
-          ),
-        );
-      } else {
-        spans.add(
-          TextSpan(
-            text: ch,
-            style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
-          ),
-        );
-      }
-    }
-    return spans;
+            if (r.submittedAt != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                Formatters.dateTime(r.submittedAt),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+            const SizedBox(height: 18),
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 1.5,
+              children: [
+                _DetailMetric(label: 'Net WPM', value: r.netWpm.toStringAsFixed(0), color: AppColors.primary),
+                _DetailMetric(label: 'Gross WPM', value: r.grossWpm.toStringAsFixed(0), color: AppColors.violet),
+                _DetailMetric(label: 'Accuracy', value: '${r.accuracy.toStringAsFixed(1)}%', color: AppColors.success),
+                _DetailMetric(label: 'Mistakes', value: '${r.totalMistakes}', color: AppColors.error),
+                _DetailMetric(label: 'Backspaces', value: '${r.backspaceCount}', color: AppColors.warning),
+                _DetailMetric(label: 'Time Used', value: '${r.timeTakenSeconds}s', color: AppColors.secondary),
+              ],
+            ),
+            const SizedBox(height: 14),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final parasAsync = ref.watch(typingParagraphsProvider);
     final historyAsync = ref.watch(typingResultsProvider);
-
-    final mins = (_elapsedSeconds > 0 ? _elapsedSeconds : 1) / 60.0;
-    final grossWpm = _startedAt != null ? (_inputCtrl.text.length / 5.0) / mins : 0.0;
-    final netWpm = _startedAt != null ? (grossWpm - (_totalMistakes / mins)).clamp(0.0, 999.0) : 0.0;
-    final attempts = _correctKeystrokes + _totalMistakes;
-    final accuracy = attempts > 0 ? (_correctKeystrokes / attempts) * 100.0 : 100.0;
+    final parasAsync = ref.watch(typingParagraphsProvider);
 
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Typing Speed Lab'),
+          title: const Text('Typing Reports & Details'),
           bottom: const TabBar(
             tabs: [
-              Tab(text: 'Practice Test'),
-              Tab(text: 'My History'),
+              Tab(text: 'My Test Reports'),
+              Tab(text: 'Practice Passages'),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            // Tab 1: Practice
-            parasAsync.when(
-              loading: () => const LoadingView(message: 'Loading typing passages...'),
-              error: (e, _) => ErrorView(
-                message: e.toString(),
-                onRetry: () => ref.invalidate(typingParagraphsProvider),
-              ),
-              data: (allParagraphs) {
-                final filtered = allParagraphs.where((p) => p.language == _language).toList();
-                final current = filtered.firstWhere(
-                  (p) => p.id == _selectedParagraphId,
-                  orElse: () => filtered.isNotEmpty
-                      ? filtered.first
-                      : (allParagraphs.isNotEmpty
-                          ? allParagraphs.first
-                          : TypingParagraphModel(id: '', title: 'No Passage', content: '')),
-                );
-
-                if (current.id.isEmpty) {
-                  return const EmptyView(
-                    icon: Icons.keyboard_outlined,
-                    title: 'No typing passages available yet',
-                  );
-                }
-
-                return ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    // Language & Duration controls
-                    Row(
-                      children: [
-                        ChoiceChip(
-                          label: const Text('English'),
-                          selected: _language == 'english',
-                          onSelected: (_) {
-                            setState(() {
-                              _language = 'english';
-                              _selectedParagraphId = null;
-                            });
-                            _resetSession();
-                          },
-                        ),
-                        const SizedBox(width: 8),
-                        ChoiceChip(
-                          label: const Text('Hindi'),
-                          selected: _language == 'hindi',
-                          onSelected: (_) {
-                            setState(() {
-                              _language = 'hindi';
-                              _selectedParagraphId = null;
-                            });
-                            _resetSession();
-                          },
-                        ),
-                        const Spacer(),
-                        DropdownButton<int>(
-                          value: _durationMinutes,
-                          items: const [5, 10, 15]
-                              .map((m) => DropdownMenuItem(value: m, child: Text('$m min')))
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) _resetSession(newDuration: v);
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    if (filtered.length > 1)
-                      DropdownButtonFormField<String>(
-                        key: ValueKey('typing-para-$_language-${filtered.length}'),
-                        initialValue: current.id,
-                        decoration: const InputDecoration(labelText: 'Select Passage'),
-                        items: filtered
-                            .map((p) => DropdownMenuItem(value: p.id, child: Text(p.title)))
-                            .toList(),
-                        onChanged: (id) {
-                          setState(() => _selectedParagraphId = id);
-                          _resetSession();
-                        },
-                      ),
-                    const SizedBox(height: 12),
-
-                    // Live Metrics Card
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _StatChip(label: 'Time', value: _formatTime(_remainingSeconds)),
-                            _StatChip(label: 'Net WPM', value: netWpm.toStringAsFixed(1)),
-                            _StatChip(label: 'Accuracy', value: '${accuracy.toStringAsFixed(1)}%'),
-                            _StatChip(label: 'Mistakes', value: '$_totalMistakes'),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Highlighted Reference Passage
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              current.title,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                            ),
-                            const SizedBox(height: 8),
-                            RichText(
-                              text: TextSpan(
-                                style: const TextStyle(fontSize: 15, height: 1.6),
-                                children: _buildHighlightedSpans(
-                                  current.content,
-                                  _inputCtrl.text,
-                                  context,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    if (_submittedResult != null)
-                      Card(
-                        color: AppColors.success.withValues(alpha: 0.1),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            children: [
-                              const Text(
-                                'Test Completed!',
-                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Net Speed: ${_submittedResult!.netWpm} WPM • Gross: ${_submittedResult!.grossWpm} WPM • Accuracy: ${_submittedResult!.accuracy}%',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                              const SizedBox(height: 12),
-                              ElevatedButton.icon(
-                                onPressed: () => _resetSession(),
-                                icon: const Icon(Icons.refresh_rounded),
-                                label: const Text('Practice Again'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    else ...[
-                      TextField(
-                        controller: _inputCtrl,
-                        maxLines: 4,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        decoration: const InputDecoration(
-                          labelText: 'Start typing here (Timer starts automatically)',
-                          alignLabelWithHint: true,
-                        ),
-                        onChanged: (txt) => _onTextChanged(txt, current),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => _resetSession(),
-                              icon: const Icon(Icons.refresh_rounded),
-                              label: const Text('Reset'),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: _startedAt == null || _submitting
-                                  ? null
-                                  : () => _submitTest(current, completedParagraph: false),
-                              icon: const Icon(Icons.check_rounded),
-                              label: Text(_submitting ? 'Saving...' : 'Submit Test'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                );
-              },
-            ),
-
-            // Tab 2: History
+            // Tab 1: Typing Test Reports (View-Only Details)
             historyAsync.when(
-              loading: () => const LoadingView(message: 'Loading typing history...'),
+              loading: () => const LoadingView(),
               error: (e, _) => ErrorView(
                 message: e.toString(),
                 onRetry: () => ref.invalidate(typingResultsProvider),
               ),
-              data: (items) {
-                if (items.isEmpty) {
+              data: (allItems) {
+                final filtered = _langFilter == 'all'
+                    ? allItems
+                    : allItems.where((r) => r.language.toLowerCase() == _langFilter).toList();
+
+                final bestWpm = allItems.isEmpty
+                    ? 0.0
+                    : allItems.map((e) => e.netWpm).reduce((a, b) => a > b ? a : b);
+                final avgAcc = allItems.isEmpty
+                    ? 0.0
+                    : allItems.fold<double>(0, (s, e) => s + e.accuracy) / allItems.length;
+
+                return RefreshIndicator(
+                  onRefresh: () async => ref.invalidate(typingResultsProvider),
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      StudentHeroBanner(
+                        badgeText: '${allItems.length} Tests Recorded',
+                        title: 'Best Speed: ${bestWpm.toStringAsFixed(0)} WPM',
+                        subtitle:
+                            'Average Accuracy: ${avgAcc.toStringAsFixed(1)}%. Live keyboard typing tests run on Student Web Portal.',
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          ChoiceChip(
+                            label: const Text('All'),
+                            selected: _langFilter == 'all',
+                            onSelected: (_) => setState(() => _langFilter = 'all'),
+                          ),
+                          ChoiceChip(
+                            label: const Text('English'),
+                            selected: _langFilter == 'english',
+                            onSelected: (_) => setState(() => _langFilter = 'english'),
+                          ),
+                          ChoiceChip(
+                            label: const Text('Hindi'),
+                            selected: _langFilter == 'hindi',
+                            onSelected: (_) => setState(() => _langFilter = 'hindi'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      if (filtered.isEmpty)
+                        const EmptyView(
+                          icon: Icons.keyboard_alt_outlined,
+                          title: 'No typing reports yet',
+                          subtitle:
+                              'Complete an English or Hindi typing test on Student Web Portal to see full WPM & accuracy details here.',
+                        )
+                      else
+                        ...filtered.asMap().entries.map((entry) {
+                          final idx = entry.key;
+                          final r = entry.value;
+                          final langColor =
+                              r.language == 'hindi' ? AppColors.warning : AppColors.primary;
+                          return FadeSlideIn(
+                            index: idx,
+                            child: Card(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(20),
+                                onTap: () => _showResultDetailSheet(context, r),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          SoftPill(
+                                            text: r.language.toUpperCase(),
+                                            color: langColor,
+                                          ),
+                                          SoftPill(
+                                            text: '${r.durationMinutes} min • ${r.netWpm.toStringAsFixed(0)} WPM',
+                                            color: AppColors.success,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        r.paragraphTitle.isNotEmpty
+                                            ? r.paragraphTitle
+                                            : 'Typing Practice Test',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 15,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text('Gross: ${r.grossWpm.toStringAsFixed(0)} WPM',
+                                              style: Theme.of(context).textTheme.bodySmall),
+                                          Text('Accuracy: ${r.accuracy.toStringAsFixed(1)}%',
+                                              style: const TextStyle(
+                                                  color: AppColors.success,
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 12)),
+                                          Text('Mistakes: ${r.totalMistakes}',
+                                              style: const TextStyle(
+                                                  color: AppColors.error,
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 12)),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                    ],
+                  ),
+                );
+              },
+            ),
+
+            // Tab 2: Read-Only Practice Passages Reference
+            parasAsync.when(
+              loading: () => const LoadingView(),
+              error: (e, _) => ErrorView(
+                message: e.toString(),
+                onRetry: () => ref.invalidate(typingParagraphsProvider),
+              ),
+              data: (allPassages) {
+                final filtered = _langFilter == 'all'
+                    ? allPassages
+                    : allPassages.where((p) => p.language.toLowerCase() == _langFilter).toList();
+                if (filtered.isEmpty) {
                   return const EmptyView(
-                    icon: Icons.history_rounded,
-                    title: 'No typing attempts yet',
+                    icon: Icons.article_outlined,
+                    title: 'No typing passages available yet',
                   );
                 }
                 return ListView.builder(
                   padding: const EdgeInsets.all(16),
-                  itemCount: items.length,
+                  itemCount: filtered.length,
                   itemBuilder: (_, idx) {
-                    final r = items[idx];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                          child: Text(
-                            r.netWpm.toStringAsFixed(0),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                              fontSize: 13,
-                            ),
+                    final p = filtered[idx];
+                    return FadeSlideIn(
+                      index: idx,
+                      child: Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  SoftPill(
+                                    text: p.language.toUpperCase(),
+                                    color: p.language == 'hindi'
+                                        ? AppColors.warning
+                                        : AppColors.primary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  SoftPill(
+                                    text: p.difficulty.toUpperCase(),
+                                    color: AppColors.secondary,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                p.title,
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                p.content,
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.5),
+                              ),
+                            ],
                           ),
-                        ),
-                        title: Text(
-                          r.paragraphTitle.isNotEmpty ? r.paragraphTitle : 'Typing Test',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text(
-                          '${r.language.toUpperCase()} • ${r.durationMinutes} min • Accuracy ${r.accuracy}% • Mistakes: ${r.totalMistakes}',
                         ),
                       ),
                     );
@@ -460,18 +298,36 @@ class _TypingPracticeScreenState extends ConsumerState<TypingPracticeScreen> {
   }
 }
 
-class _StatChip extends StatelessWidget {
+class _DetailMetric extends StatelessWidget {
   final String label;
   final String value;
-  const _StatChip({required this.label, required this.value});
+  final Color color;
+
+  const _DetailMetric({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-      ],
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            value,
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: color),
+          ),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+        ],
+      ),
     );
   }
 }

@@ -59,7 +59,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Clickable Institute Brand Header -> opens Public Institute Website Showcase
+                    // Institute Info Header Card -> opens Institute Showcase
                     InkWell(
                       borderRadius: BorderRadius.circular(22),
                       onTap: () => Navigator.pushNamed(context, AppRoutes.publicHome),
@@ -101,7 +101,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ),
                                   SizedBox(height: 2),
                                   Text(
-                                    'Tap to visit Institute Website →',
+                                    'MP CPCT • DCA • PGDCA Institute',
                                     style: TextStyle(
                                       color: Colors.white70,
                                       fontSize: 12,
@@ -111,7 +111,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ],
                               ),
                             ),
-                            const Icon(Icons.public_rounded, color: Colors.white70, size: 22),
+                            const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white70, size: 16),
                           ],
                         ),
                       ),
@@ -224,8 +224,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       childAspectRatio: 2.35,
                       children: [
                         _GuestQuickPill(
-                          icon: Icons.public_rounded,
-                          title: 'Institute Website',
+                          icon: Icons.account_balance_rounded,
+                          title: 'Institute Overview',
                           color: AppColors.primary,
                           onTap: () => Navigator.pushNamed(context, AppRoutes.publicHome),
                         ),

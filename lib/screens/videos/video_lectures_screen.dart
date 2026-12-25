@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/widgets/animated_widgets.dart';
 import '../../core/widgets/modern_ui.dart';
@@ -26,15 +27,16 @@ class _VideoLecturesScreenState extends ConsumerState<VideoLecturesScreen> {
     super.dispose();
   }
 
-  Future<void> _openYoutubeVideo(VideoLectureModel video) async {
-    final uri = Uri.tryParse(video.youtubeUrl);
-    if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open YouTube video')),
-        );
-      }
-    }
+  void _openInAppPlayer(VideoLectureModel video, List<VideoLectureModel> allVideos) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _InAppVideoPlayerScreen(
+          initialVideo: video,
+          playlist: allVideos,
+        ),
+      ),
+    );
   }
 
   Map<String, List<VideoLectureModel>> _groupByCategory(List<VideoLectureModel> videos) {
@@ -133,7 +135,7 @@ class _VideoLecturesScreenState extends ConsumerState<VideoLecturesScreen> {
           ),
           Expanded(
             child: videosAsync.when(
-              loading: () => const LoadingView(message: 'Loading video classes...'),
+              loading: () => const LoadingView(),
               error: (e, _) => ErrorView(
                 message: e.toString(),
                 onRetry: () => ref.invalidate(videosProvider(filter)),
@@ -206,7 +208,7 @@ class _VideoLecturesScreenState extends ConsumerState<VideoLecturesScreen> {
                                 margin: const EdgeInsets.only(bottom: 14),
                                 clipBehavior: Clip.antiAlias,
                                 child: InkWell(
-                                  onTap: () => _openYoutubeVideo(video),
+                                  onTap: () => _openInAppPlayer(video, videos),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
@@ -316,17 +318,17 @@ class _VideoLecturesScreenState extends ConsumerState<VideoLecturesScreen> {
                                             const Row(
                                               children: [
                                                 Icon(
-                                                  Icons.ondemand_video_rounded,
+                                                  Icons.play_circle_filled_rounded,
                                                   size: 16,
-                                                  color: Color(0xFFE11D48),
+                                                  color: AppColors.primary,
                                                 ),
                                                 SizedBox(width: 6),
                                                 Text(
-                                                  'Tap to Watch on YouTube →',
+                                                  'Watch Inside App',
                                                   style: TextStyle(
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.w700,
-                                                    color: Color(0xFFE11D48),
+                                                    color: AppColors.primary,
                                                   ),
                                                 ),
                                               ],
@@ -346,6 +348,197 @@ class _VideoLecturesScreenState extends ConsumerState<VideoLecturesScreen> {
                   ),
                 );
               },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InAppVideoPlayerScreen extends StatefulWidget {
+  final VideoLectureModel initialVideo;
+  final List<VideoLectureModel> playlist;
+
+  const _InAppVideoPlayerScreen({
+    required this.initialVideo,
+    required this.playlist,
+  });
+
+  @override
+  State<_InAppVideoPlayerScreen> createState() => _InAppVideoPlayerScreenState();
+}
+
+class _InAppVideoPlayerScreenState extends State<_InAppVideoPlayerScreen> {
+  late VideoLectureModel _currentVideo;
+  late final WebViewController _controller;
+  bool _loadingPlayer = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentVideo = widget.initialVideo;
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.black)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (_) {
+            if (mounted) setState(() => _loadingPlayer = false);
+          },
+        ),
+      );
+    _loadVideo(_currentVideo);
+  }
+
+  void _loadVideo(VideoLectureModel video) {
+    setState(() {
+      _currentVideo = video;
+      _loadingPlayer = true;
+    });
+    final vid = video.youtubeId;
+    final html = '''
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+      iframe { width: 100%; height: 100%; border: 0; }
+    </style>
+  </head>
+  <body>
+    <iframe
+      src="https://www.youtube.com/embed/$vid?autoplay=1&rel=0&playsinline=1&modestbranding=1"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+      allowfullscreen>
+    </iframe>
+  </body>
+</html>
+''';
+    _controller.loadHtmlString(html, baseUrl: 'https://www.youtube.com');
+  }
+
+  Future<void> _openExternalFallback() async {
+    final uri = Uri.tryParse(_currentVideo.youtubeUrl);
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final upNext = widget.playlist.where((v) => v.id != _currentVideo.id).toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          _currentVideo.categoryName.isNotEmpty ? _currentVideo.categoryName : 'Video Player',
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Open in YouTube App',
+            onPressed: _openExternalFallback,
+            icon: const Icon(Icons.open_in_new_rounded),
+          ),
+        ],
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Stack(
+              children: [
+                WebViewWidget(controller: _controller),
+                if (_loadingPlayer)
+                  Container(
+                    color: Colors.black,
+                    child: const Center(
+                      child: GradientLoader(size: 46, strokeWidth: 4.5),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    if (_currentVideo.courseLabel.isNotEmpty)
+                      SoftPill(text: _currentVideo.courseLabel, color: AppColors.violet),
+                    if (_currentVideo.categoryName.isNotEmpty)
+                      SoftPill(text: _currentVideo.categoryName, color: AppColors.primary),
+                    if (_currentVideo.durationLabel.isNotEmpty)
+                      SoftPill(text: _currentVideo.durationLabel, color: AppColors.secondary),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  _currentVideo.title,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                if (_currentVideo.description.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _currentVideo.description,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ],
+                if (upNext.isNotEmpty) ...[
+                  const Divider(height: 28),
+                  const SectionHeader(title: 'Up Next Classes'),
+                  const SizedBox(height: 10),
+                  ...upNext.map((v) {
+                    final thumb = v.thumbnailUrl.isNotEmpty
+                        ? v.thumbnailUrl
+                        : 'https://img.youtube.com/vi/${v.youtubeId}/hqdefault.jpg';
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.all(10),
+                        leading: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.network(
+                            thumb,
+                            width: 84,
+                            height: 54,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              width: 84,
+                              height: 54,
+                              color: Colors.black87,
+                              child: const Icon(Icons.play_arrow_rounded, color: Colors.white),
+                            ),
+                          ),
+                        ),
+                        title: Text(
+                          v.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                        ),
+                        subtitle: Text(
+                          [
+                            if (v.courseLabel.isNotEmpty) v.courseLabel,
+                            if (v.categoryName.isNotEmpty) v.categoryName,
+                          ].join(' • '),
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        onTap: () => _loadVideo(v),
+                      ),
+                    );
+                  }),
+                ],
+              ],
             ),
           ),
         ],

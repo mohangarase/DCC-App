@@ -145,30 +145,10 @@ class LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const GradientLoader(size: 54, strokeWidth: 5),
-          const SizedBox(height: 14),
-          ShaderMask(
-            shaderCallback: (bounds) => const LinearGradient(
-              colors: [
-                Color(0xFF4F46E5),
-                Color(0xFFEC4899),
-                Color(0xFF06B6D4),
-              ],
-            ).createShader(bounds),
-            child: Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
-          ),
-        ],
+    return Semantics(
+      label: message,
+      child: const Center(
+        child: GradientLoader(size: 54, strokeWidth: 5),
       ),
     );
   }
