@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/widgets/dcc_logo.dart';
+import '../../core/widgets/state_views.dart';
 import '../../providers/app_providers.dart';
 import '../../routes/app_router.dart';
 
@@ -67,11 +68,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
               children: const [
                 DccLogo(size: 92),
                 SizedBox(height: 28),
-                SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: CircularProgressIndicator(strokeWidth: 2.8),
-                ),
+                GradientLoader(size: 46, strokeWidth: 4.5),
               ],
             ),
           ),

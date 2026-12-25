@@ -9,6 +9,7 @@ class ApiEndpoints {
 
   static const String profile = '/students/profile';
   static const String changePassword = '/students/change-password';
+  static const String deleteAccount = '/students/account';
 
   static const String categories = '/categories';
   static const String quizzes = '/quizzes';

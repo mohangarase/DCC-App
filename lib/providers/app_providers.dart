@@ -205,6 +205,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = const AuthState(status: AuthStatus.unauthenticated);
   }
 
+  Future<bool> deleteAccount(String password) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      await _api.deleteAccount(password);
+      await _storage.clearToken();
+      await _prefs.clearCachedUser();
+      state = const AuthState(status: AuthStatus.unauthenticated);
+      return true;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+      return false;
+    }
+  }
+
   void forceLogout() {
     _prefs.clearCachedUser();
     state = const AuthState(status: AuthStatus.unauthenticated);
@@ -243,12 +257,18 @@ final leaderboardProvider = FutureProvider.autoDispose.family<List<LeaderboardEn
   return ref.watch(apiServiceProvider).getLeaderboard(quizId: quizId);
 });
 
-final materialsProvider = FutureProvider.autoDispose.family<List<StudyMaterialModel>, String?>((ref, categoryId) {
-  return ref.watch(apiServiceProvider).getStudyMaterials(categoryId: categoryId);
+final materialsProvider = FutureProvider.autoDispose
+    .family<List<StudyMaterialModel>, ({String? courseId, String? categoryId})>((ref, filter) {
+  return ref
+      .watch(apiServiceProvider)
+      .getStudyMaterials(courseId: filter.courseId, categoryId: filter.categoryId);
 });
 
-final videosProvider = FutureProvider.autoDispose.family<List<VideoLectureModel>, String?>((ref, categoryId) {
-  return ref.watch(apiServiceProvider).getVideos(categoryId: categoryId);
+final videosProvider = FutureProvider.autoDispose
+    .family<List<VideoLectureModel>, ({String? courseId, String? categoryId})>((ref, filter) {
+  return ref
+      .watch(apiServiceProvider)
+      .getVideos(courseId: filter.courseId, categoryId: filter.categoryId);
 });
 
 final settingsProvider = FutureProvider.autoDispose<CenterSettingsModel>((ref) {

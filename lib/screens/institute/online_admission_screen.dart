@@ -128,7 +128,9 @@ class _OnlineAdmissionScreenState extends ConsumerState<OnlineAdmissionScreen> {
   @override
   Widget build(BuildContext context) {
     final coursesAsync = ref.watch(publicCoursesProvider);
-    final batchesAsync = ref.watch(publicBatchesProvider(_selectedCourseId));
+    final batchesAsync = _selectedCourseId != null
+        ? ref.watch(publicBatchesProvider(_selectedCourseId))
+        : const AsyncValue<List<BatchModel>>.data([]);
 
     return DefaultTabController(
       length: 2,
@@ -188,9 +190,25 @@ class _OnlineAdmissionScreenState extends ConsumerState<OnlineAdmissionScreen> {
                           loading: () => const LinearProgressIndicator(),
                           error: (e, _) => Text('Error loading courses: $e'),
                           data: (courses) {
-                            _selectedCourseId ??= courses.isNotEmpty ? courses.first.id : null;
+                            if (courses.isNotEmpty &&
+                                (_selectedCourseId == null ||
+                                    !courses.any((c) => c.id == _selectedCourseId))) {
+                              final firstId = courses.first.id;
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (mounted && _selectedCourseId != firstId) {
+                                  setState(() {
+                                    _selectedCourseId = firstId;
+                                    _selectedBatchId = null;
+                                  });
+                                }
+                              });
+                            }
+                            final validCourseId = courses.any((c) => c.id == _selectedCourseId)
+                                ? _selectedCourseId
+                                : null;
                             return DropdownButtonFormField<String>(
-                              initialValue: _selectedCourseId,
+                              key: ValueKey('course-field-${courses.length}'),
+                              initialValue: validCourseId,
                               decoration: const InputDecoration(labelText: 'Select Course *'),
                               items: courses
                                   .map((c) => DropdownMenuItem(value: c.id, child: Text(c.title)))
@@ -208,14 +226,15 @@ class _OnlineAdmissionScreenState extends ConsumerState<OnlineAdmissionScreen> {
                           error: (e, _) => Text('Error loading batches: $e'),
                           data: (batches) {
                             final openBatches = batches.where((b) => b.availableSeats > 0).toList();
-                            if (_selectedBatchId == null && openBatches.isNotEmpty) {
-                              _selectedBatchId = openBatches.first.id;
+                            final validBatchId = openBatches.any((b) => b.id == _selectedBatchId)
+                                ? _selectedBatchId
+                                : (openBatches.isNotEmpty ? openBatches.first.id : null);
+                            if (validBatchId != _selectedBatchId) {
+                              _selectedBatchId = validBatchId;
                             }
                             return DropdownButtonFormField<String>(
                               key: ValueKey('batch-field-${_selectedCourseId ?? 'none'}-${openBatches.length}'),
-                              initialValue: openBatches.any((b) => b.id == _selectedBatchId)
-                                  ? _selectedBatchId
-                                  : null,
+                              initialValue: validBatchId,
                               decoration: const InputDecoration(labelText: 'Select Available Batch *'),
                               items: openBatches
                                   .map(

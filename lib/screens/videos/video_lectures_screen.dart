@@ -15,6 +15,7 @@ class VideoLecturesScreen extends ConsumerStatefulWidget {
 }
 
 class _VideoLecturesScreenState extends ConsumerState<VideoLecturesScreen> {
+  String? _selectedCourseId;
   String? _selectedCategoryId;
 
   Future<void> _openYoutubeVideo(VideoLectureModel video) async {
@@ -39,13 +40,49 @@ class _VideoLecturesScreenState extends ConsumerState<VideoLecturesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final coursesAsync = ref.watch(publicCoursesProvider);
     final catsAsync = ref.watch(categoriesProvider);
-    final videosAsync = ref.watch(videosProvider(_selectedCategoryId));
+    final filter = (courseId: _selectedCourseId, categoryId: _selectedCategoryId);
+    final videosAsync = ref.watch(videosProvider(filter));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Video Classes')),
       body: Column(
         children: [
+          coursesAsync.when(
+            loading: () => const SizedBox.shrink(),
+            error: (_, _) => const SizedBox.shrink(),
+            data: (courses) {
+              if (courses.isEmpty) return const SizedBox.shrink();
+              return SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: const Text('All Courses'),
+                        selected: _selectedCourseId == null,
+                        onSelected: (_) => setState(() => _selectedCourseId = null),
+                      ),
+                    ),
+                    ...courses.map(
+                      (c) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(c.shortName.isNotEmpty ? c.shortName : c.title),
+                          selected: _selectedCourseId == c.id,
+                          onSelected: (_) => setState(() => _selectedCourseId = c.id),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
           catsAsync.when(
             loading: () => const SizedBox.shrink(),
             error: (_, _) => const SizedBox.shrink(),
@@ -58,7 +95,7 @@ class _VideoLecturesScreenState extends ConsumerState<VideoLecturesScreen> {
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
-                      label: const Text('All'),
+                      label: const Text('All Categories'),
                       selected: _selectedCategoryId == null,
                       onSelected: (_) => setState(() => _selectedCategoryId = null),
                     ),
@@ -82,7 +119,7 @@ class _VideoLecturesScreenState extends ConsumerState<VideoLecturesScreen> {
               loading: () => const LoadingView(message: 'Loading video classes...'),
               error: (e, _) => ErrorView(
                 message: e.toString(),
-                onRetry: () => ref.invalidate(videosProvider(_selectedCategoryId)),
+                onRetry: () => ref.invalidate(videosProvider(filter)),
               ),
               data: (videos) {
                 if (videos.isEmpty) {
@@ -96,7 +133,7 @@ class _VideoLecturesScreenState extends ConsumerState<VideoLecturesScreen> {
                 final entries = grouped.entries.toList();
 
                 return RefreshIndicator(
-                  onRefresh: () async => ref.invalidate(videosProvider(_selectedCategoryId)),
+                  onRefresh: () async => ref.invalidate(videosProvider(filter)),
                   child: ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     itemCount: entries.length,
@@ -216,6 +253,27 @@ class _VideoLecturesScreenState extends ConsumerState<VideoLecturesScreen> {
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
+                                            if (video.courseLabel.isNotEmpty) ...[
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 9,
+                                                  vertical: 3,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.primary.withValues(alpha: 0.12),
+                                                  borderRadius: BorderRadius.circular(12),
+                                                ),
+                                                child: Text(
+                                                  video.courseLabel,
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: AppColors.primary,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 6),
+                                            ],
                                             Text(
                                               video.title,
                                               style: Theme.of(context)

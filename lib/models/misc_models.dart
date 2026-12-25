@@ -6,6 +6,9 @@ class StudyMaterialModel {
   final String title;
   final String description;
   final String categoryName;
+  final String courseId;
+  final String courseTitle;
+  final String courseShortName;
   final String fileUrl;
   final String fileName;
   final int fileSizeBytes;
@@ -15,19 +18,33 @@ class StudyMaterialModel {
     required this.title,
     this.description = '',
     this.categoryName = '',
+    this.courseId = '',
+    this.courseTitle = '',
+    this.courseShortName = '',
     required this.fileUrl,
     required this.fileName,
     this.fileSizeBytes = 0,
   });
 
+  String get courseLabel => courseShortName.isNotEmpty ? courseShortName : courseTitle;
+
   factory StudyMaterialModel.fromJson(Map<String, dynamic> json) {
     final cat = json['categoryId'];
     final catName = cat is Map<String, dynamic> ? (cat['name'] ?? '').toString() : '';
+    final course = json['courseId'];
+    final courseId =
+        course is Map<String, dynamic> ? (course['_id'] ?? '').toString() : (course ?? '').toString();
+    final courseTitle = course is Map<String, dynamic> ? (course['title'] ?? '').toString() : '';
+    final courseShortName =
+        course is Map<String, dynamic> ? (course['shortName'] ?? '').toString() : '';
     return StudyMaterialModel(
       id: (json['_id'] ?? '').toString(),
       title: (json['title'] ?? '').toString(),
       description: (json['description'] ?? '').toString(),
       categoryName: catName,
+      courseId: courseId,
+      courseTitle: courseTitle,
+      courseShortName: courseShortName,
       fileUrl: (json['fileUrl'] ?? '').toString(),
       fileName: (json['fileName'] ?? '').toString(),
       fileSizeBytes: (json['fileSizeBytes'] as num?)?.toInt() ?? 0,
@@ -173,6 +190,9 @@ class VideoLectureModel {
   final String description;
   final String categoryId;
   final String categoryName;
+  final String courseId;
+  final String courseTitle;
+  final String courseShortName;
   final String youtubeUrl;
   final String youtubeId;
   final String thumbnailUrl;
@@ -184,22 +204,38 @@ class VideoLectureModel {
     this.description = '',
     this.categoryId = '',
     this.categoryName = '',
+    this.courseId = '',
+    this.courseTitle = '',
+    this.courseShortName = '',
     required this.youtubeUrl,
     required this.youtubeId,
     this.thumbnailUrl = '',
     this.durationLabel = '',
   });
 
+  String get courseLabel => courseShortName.isNotEmpty ? courseShortName : courseTitle;
+
   factory VideoLectureModel.fromJson(Map<String, dynamic> json) {
     final cat = json['categoryId'];
     final catId = cat is Map<String, dynamic> ? (cat['_id'] ?? '').toString() : (cat ?? '').toString();
     final catName = cat is Map<String, dynamic> ? (cat['name'] ?? '').toString() : '';
+
+    final course = json['courseId'];
+    final courseId =
+        course is Map<String, dynamic> ? (course['_id'] ?? '').toString() : (course ?? '').toString();
+    final courseTitle = course is Map<String, dynamic> ? (course['title'] ?? '').toString() : '';
+    final courseShortName =
+        course is Map<String, dynamic> ? (course['shortName'] ?? '').toString() : '';
+
     return VideoLectureModel(
       id: (json['_id'] ?? '').toString(),
       title: (json['title'] ?? '').toString(),
       description: (json['description'] ?? '').toString(),
       categoryId: catId,
       categoryName: catName,
+      courseId: courseId,
+      courseTitle: courseTitle,
+      courseShortName: courseShortName,
       youtubeUrl: (json['youtubeUrl'] ?? '').toString(),
       youtubeId: (json['youtubeId'] ?? '').toString(),
       thumbnailUrl: (json['thumbnailUrl'] ?? '').toString(),

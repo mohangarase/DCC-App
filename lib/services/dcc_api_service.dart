@@ -146,6 +146,14 @@ class DccApiService {
     }
   }
 
+  Future<void> deleteAccount(String password) async {
+    try {
+      await _dio.delete(ApiEndpoints.deleteAccount, data: {'password': password});
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
   Future<DashboardDataModel> getDashboard() async {
     try {
       final res = await _dio.get(ApiEndpoints.resultsDashboard);
@@ -257,11 +265,12 @@ class DccApiService {
     }
   }
 
-  Future<List<StudyMaterialModel>> getStudyMaterials({String? categoryId}) async {
+  Future<List<StudyMaterialModel>> getStudyMaterials({String? categoryId, String? courseId}) async {
     try {
       final res = await _dio.get(
         ApiEndpoints.studyMaterials,
         queryParameters: {
+          if (courseId != null && courseId.isNotEmpty) 'courseId': courseId,
           if (categoryId != null && categoryId.isNotEmpty) 'categoryId': categoryId,
         },
       );
@@ -274,11 +283,12 @@ class DccApiService {
     }
   }
 
-  Future<List<VideoLectureModel>> getVideos({String? categoryId}) async {
+  Future<List<VideoLectureModel>> getVideos({String? categoryId, String? courseId}) async {
     try {
       final res = await _dio.get(
         ApiEndpoints.videos,
         queryParameters: {
+          if (courseId != null && courseId.isNotEmpty) 'courseId': courseId,
           if (categoryId != null && categoryId.isNotEmpty) 'categoryId': categoryId,
         },
       );
