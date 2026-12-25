@@ -282,6 +282,7 @@ class _TypingPracticeScreenState extends ConsumerState<TypingPracticeScreen> {
                     const SizedBox(height: 10),
                     if (filtered.length > 1)
                       DropdownButtonFormField<String>(
+                        key: ValueKey('typing-para-$_language-${filtered.length}'),
                         initialValue: current.id,
                         decoration: const InputDecoration(labelText: 'Select Passage'),
                         items: filtered

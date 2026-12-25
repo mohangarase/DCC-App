@@ -212,6 +212,7 @@ class _OnlineAdmissionScreenState extends ConsumerState<OnlineAdmissionScreen> {
                               _selectedBatchId = openBatches.first.id;
                             }
                             return DropdownButtonFormField<String>(
+                              key: ValueKey('batch-field-${_selectedCourseId ?? 'none'}-${openBatches.length}'),
                               initialValue: openBatches.any((b) => b.id == _selectedBatchId)
                                   ? _selectedBatchId
                                   : null,

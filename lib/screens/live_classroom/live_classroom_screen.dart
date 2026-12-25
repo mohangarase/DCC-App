@@ -6,6 +6,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/widgets/state_views.dart';
 import '../../models/live_session_model.dart';
 import '../../providers/app_providers.dart';
+import '../../services/dcc_api_service.dart';
 
 class LiveClassroomScreen extends ConsumerStatefulWidget {
   const LiveClassroomScreen({super.key});
@@ -34,10 +35,12 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen> {
   bool _soundMuted = false;
   bool _joining = false;
   String _connectionLabel = 'Idle';
+  late final DccApiService _apiService;
 
   @override
   void initState() {
     super.initState();
+    _apiService = ref.read(apiServiceProvider);
     _initRenderers();
   }
 
@@ -118,7 +121,7 @@ class _LiveClassroomScreenState extends ConsumerState<LiveClassroomScreen> {
 
     if (notifyServer && currentSession != null && currentPeer.isNotEmpty) {
       try {
-        await ref.read(apiServiceProvider).leaveLiveSession(currentSession.id, peerId: currentPeer);
+        await _apiService.leaveLiveSession(currentSession.id, peerId: currentPeer);
       } catch (_) {}
     }
 
